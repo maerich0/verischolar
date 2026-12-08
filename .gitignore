@@ -1,0 +1,28 @@
+# Composer dependencies
+vendor/
+
+# User-uploaded files
+uploads/
+
+# Server config (Apache)
+.htaccess
+
+# Database dumps (contain sample data / password hashes)
+*.sql
+
+# Environment / config with real credentials
+config/config.php
+config/mail_config.php
+
+# IDE
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log

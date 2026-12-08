@@ -1,0 +1,47 @@
+<?php
+require_once __DIR__ . '/../config/config.php';
+require_staff();
+
+$rows = db()->query(
+    "SELECT s.id, s.title, s.slots, s.deadline,
+            (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id) AS total_apps,
+            (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND a.status IN ('Submitted','Under Review')) AS to_review,
+            (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND a.status = 'Action Required') AS waiting
+     FROM scholarships s ORDER BY s.created_at DESC, s.id DESC"
+)->fetchAll();
+
+$pageTitle = 'Monitor';
+$area = 'staff';
+$nav  = 'monitor';
+require __DIR__ . '/../includes/header.php';
+?>
+<h1 class="h3 page-title mb-1">Monitor</h1>
+<p class="text-muted mb-4">Select a scholarship to see its applicants.</p>
+
+<?php if (!$rows): ?>
+    <div class="panel text-center text-muted py-5">No scholarships yet.</div>
+<?php else: ?>
+<div class="row g-4">
+    <?php foreach ($rows as $s): ?>
+    <div class="col-md-6 col-lg-4">
+        <a class="card monitor-card text-decoration-none h-100" href="<?= url('staff/applicants.php?id=' . (int)$s['id']) ?>">
+            <div class="card-body">
+                <h2 class="card-title h5"><?= e($s['title']) ?></h2>
+                <div class="d-flex gap-4 my-3">
+                    <div><div class="num"><?= (int)$s['slots'] ?></div><div class="small text-muted">Total Available Slots</div></div>
+                    <div><div class="num"><?= (int)$s['total_apps'] ?></div><div class="small text-muted">Submitted Applications</div></div>
+                </div>
+                <?php if ($s['to_review'] || $s['waiting']): ?>
+                <div class="small">
+                    <?php if ($s['to_review']): ?><span class="badge bg-info text-dark"><?= (int)$s['to_review'] ?> to review</span><?php endif; ?>
+                    <?php if ($s['waiting']): ?><span class="badge bg-warning text-dark"><?= (int)$s['waiting'] ?> waiting on student</span><?php endif; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="card-footer bg-transparent small fw-semibold text-maroon">View applicants <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

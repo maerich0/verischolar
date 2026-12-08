@@ -1,0 +1,29 @@
+<?php
+/**
+ * Gmail SMTP settings for sending Sign Up OTP verification emails.
+ *
+ * SETUP:
+ * 1. Copy this file to config/mail_config.php
+ * 2. Fill in your real Gmail address and App Password
+ * 3. Never commit your real App Password to a public repository
+ *
+ * To create a Gmail App Password:
+ *   - Go to your Google Account > Security > 2-Step Verification > App passwords
+ *   - Generate a new password for "Mail" and use it here
+ */
+
+define('MAIL_HOST', 'smtp.gmail.com');
+define('MAIL_PORT', 587);
+define('MAIL_ENCRYPTION', 'tls');                           // STARTTLS on port 587
+define('MAIL_USERNAME', 'your_email@gmail.com');            // <-- your Gmail address
+define('MAIL_PASSWORD', 'your_app_password_here');          // <-- your 16-char Gmail App Password
+define('MAIL_FROM', 'your_email@gmail.com');
+define('MAIL_FROM_NAME', 'VeriScholar - OSAS');
+
+define('OTP_LENGTH', 6);
+define('OTP_TTL_MINUTES', 10);
+define('OTP_MAX_ATTEMPTS', 5);
+define('OTP_RESEND_COOLDOWN_SECONDS', 60);
+define('EMAIL_NOTIFICATIONS_ENABLED', true);
+define('EMAIL_LOGO_URL', 'https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/images/PUPLogo.png');
+define('APP_PUBLIC_URL', 'http://localhost:8080');          // <-- change to your public URL

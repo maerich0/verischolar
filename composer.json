@@ -1,0 +1,12 @@
+{
+    "require": {
+        "phpmailer/phpmailer": "*"
+    },
+    "config": {
+        "policy": {
+            "advisories": {
+                "block": false
+            }
+        }
+    }
+}
