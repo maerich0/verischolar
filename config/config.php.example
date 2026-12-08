@@ -9,7 +9,7 @@ const DB_HOST = '127.0.0.1';
 const DB_NAME = 'verischolar';
 const DB_USER = 'root';           // <-- change this
 const DB_PASS = '';               // <-- change this
-const DB_PORT = '3306';
+const DB_PORT = '5432';
 
 /* ---------- Uploads ---------- */
 const UPLOAD_DIR       = __DIR__ . '/../uploads/';
@@ -81,7 +81,7 @@ $docRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: '';
 $proj    = realpath(__DIR__ . '/..') ?: '';
 $base    = '';
 if ($docRoot !== '' && str_starts_with($proj, $docRoot)) {
-    $base = str_replace('\\\\', '/', substr($proj, strlen($docRoot)));
+    $base = str_replace('\\', '/', substr($proj, strlen($docRoot)));
 }
 define('BASE_URL', rtrim($base, '/'));
 

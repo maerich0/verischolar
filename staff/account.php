@@ -76,7 +76,7 @@ $q = trim((string)($_GET['q'] ?? ''));
 if ($tab === 'students') {
     $sql = 'SELECT id, student_no, full_name, program, year_section, created_at FROM students';
     $args = [];
-    if ($q !== '') { $sql .= ' WHERE full_name LIKE ? OR student_no LIKE ?'; $args = ['%' . $q . '%', '%' . $q . '%']; }
+    if ($q !== '') { $sql .= ' WHERE full_name ILIKE ? OR student_no ILIKE ?'; $args = ['%' . $q . '%', '%' . $q . '%']; }
     $stq = db()->prepare($sql . ' ORDER BY created_at DESC LIMIT 50');
     $stq->execute($args);
     $students = $stq->fetchAll();

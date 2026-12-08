@@ -6,7 +6,7 @@ $nav  = 'home';
 
 $scholarships = db()->query(
     "SELECT * FROM scholarships
-     ORDER BY (status = 'open' AND (deadline >= CURDATE() OR reopened = 1)) DESC, deadline ASC, created_at DESC"
+     ORDER BY (status = 'open' AND (deadline >= CURRENT_DATE OR reopened = 1)) DESC, deadline ASC, created_at DESC"
 )->fetchAll();
 $reqsBy = requirements_by_scholarship();
 

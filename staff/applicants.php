@@ -42,7 +42,7 @@ if (in_array($filters['status'], APPLICATION_STATUSES, true)) {
     $params[] = $filters['status'];
 }
 if ($filters['q'] !== '') {
-    $where[] = '(a.full_name LIKE ? OR st.student_no LIKE ?)';
+    $where[] = '(a.full_name ILIKE ? OR st.student_no ILIKE ?)';
     $like = '%' . $filters['q'] . '%';
     array_push($params, $like, $like);
 }

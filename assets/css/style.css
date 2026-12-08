@@ -239,7 +239,6 @@ body.area-public .footer-pup { margin-top: 0 !important; }
 .modal-pup { background: var(--pup-maroon-dark); color: #fff; }
 .modal-pup .modal-title { font-family: var(--serif); font-weight: 400; }
 .field-label { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.sch-card:focus-visible { outline: 2px solid var(--pup-maroon); outline-offset: 2px; }
 .sch-summary { background: var(--pup-gold-soft); border: 1px solid #e0d2a0; border-radius: var(--radius); padding: .9rem 1.1rem; }
 
 .auth-tabs .nav-link { color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
@@ -478,53 +477,6 @@ body.area-public .footer-pup { margin-top: 0 !important; }
 .navbar-pup .bell-btn .bell-badge { top: 2px; right: 2px; }
 @media (max-width: 991.98px) {
     .navbar-pup .icon-link { padding: .6rem .85rem; }
-}
-
-/* =====================================================================
-   Scholarship card: photo behind the top part, frosted glass that fades to white
-   ===================================================================== */
-.sch-top {
-    position: relative; overflow: hidden;
-    margin: -1.15rem -1.25rem .9rem;          /* edge to edge of the card */
-    padding: 1.15rem 1.25rem 0;
-    background: #2a1010;
-}
-.sch-top::before {                             /* the photo (position set per scholarship) */
-    content: ""; position: absolute; inset: 0; z-index: 0;
-    background: var(--card-img) var(--img-pos, 50% 50%) / cover no-repeat;
-    transform: scale(1.03);
-    transition: transform .7s var(--ease);
-}
-.detail-card:hover .sch-top::before { transform: scale(1.09); }
-.sch-top::after {                              /* light veil, fading into the white body */
-    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background: linear-gradient(180deg,
-        rgba(255, 255, 255, .30) 0%,
-        rgba(255, 255, 255, .50) 50%,
-        rgba(255, 255, 255, 1) 100%);
-}
-.sch-top-glass {                               /* frosted plate behind the text only */
-    position: relative; z-index: 2;
-    margin: 0 -.35rem; padding: .55rem .6rem .15rem;
-    background: rgba(255, 255, 255, .42);
-    -webkit-backdrop-filter: blur(5px);
-    backdrop-filter: blur(5px);
-    border-radius: var(--radius);
-}
-.sch-top-glass .sch-flag.open { color: #1f5a2c; }
-.sch-top-glass .card-title { color: var(--pup-maroon-dark); }
-.sch-top-glass .card-text { color: #222; font-weight: 500; }
-.sch-top-glass .provider { color: #3d3d3d; }
-.sch-top-glass .sch-meta { margin-bottom: 0; border-bottom: 0; }
-.sch-top-glass .sch-meta,
-.sch-top-glass .sch-meta > div + div { border-color: rgba(0, 0, 0, .14); }
-.sch-top-glass .sch-meta dt { color: #444; }
-.sch-top-glass .sch-meta dd { color: #111; }
-
-.detail-card.is-closed .sch-top::before { filter: grayscale(1); opacity: .8; }
-
-@media (max-width: 767.98px) {
-    .sch-top { margin: -.85rem -1rem .8rem; padding: .85rem 1rem 0; }
 }
 
 /* Cover photo position adjuster (staff scholarship form) */

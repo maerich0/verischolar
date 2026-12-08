@@ -109,15 +109,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $otp = generate_otp();
             otp_clear_pending(); // remove any earlier unfinished attempt tied to this browser session
 
-            db()->prepare(
-                'INSERT INTO signup_otps (email, otp_hash, payload, expires_at, last_sent_at) VALUES (?,?,?,?,NOW())'
-            )->execute([
+            $otpStmt = db()->prepare(
+                'INSERT INTO signup_otps (email, otp_hash, payload, expires_at, last_sent_at) VALUES (?,?,?,?,NOW()) RETURNING id'
+            );
+            $otpStmt->execute([
                 $old['email'],
                 password_hash($otp, PASSWORD_DEFAULT),
                 $payload,
                 date('Y-m-d H:i:s', time() + OTP_TTL_MINUTES * 60),
             ]);
-            $_SESSION['signup_otp_id'] = (int)db()->lastInsertId();
+            $_SESSION['signup_otp_id'] = (int)$otpStmt->fetchColumn();
 
             [$sent, $mailErr] = send_otp_email($old['email'], $old['full_name'], $otp);
             if (!$sent) {

@@ -142,14 +142,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $sid = $id;
             } else {
-                $pdo->prepare(
+                $insSch = $pdo->prepare(
                     "INSERT INTO scholarships (title, provider, description, slots, deadline, applicant_type, notes, cover_image, cover_pos, status, reopened, created_at)
-                     VALUES (?,?,?,?,?,?,?,?,?, 'open', 0, NOW())"
-                )->execute([
+                     VALUES (?,?,?,?,?,?,?,?,?, 'open', 0, NOW()) RETURNING id"
+                );
+                $insSch->execute([
                     $form['title'], $form['provider'] ?: null, $form['description'] ?: null, (int)$form['slots'], $form['deadline'],
                     $form['applicant_type'], $form['notes'] ?: null, $coverVal, $form['cover_pos'],
                 ]);
-                $sid = (int)$pdo->lastInsertId();
+                $sid = (int)$insSch->fetchColumn();
             }
 
             /* Requirements: update kept rows, insert new rows, switch off removed rows */

@@ -73,18 +73,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         try {
             $pdo->beginTransaction();
-            $pdo->prepare(
+            $insApp = $pdo->prepare(
                 'INSERT INTO applications (student_id, scholarship_id, applicant_type, full_name, birthday, address, program, year_section)
-                 VALUES (?,?,?,?,?,?,?,?)'
-            )->execute([$sid, $id, $form['applicant_type'], $form['full_name'], $form['birthday'], $form['address'], $ps[0], $ps[1]]);
-            $appId = (int)$pdo->lastInsertId();
+                 VALUES (?,?,?,?,?,?,?,?) RETURNING id'
+            );
+            $insApp->execute([$sid, $id, $form['applicant_type'], $form['full_name'], $form['birthday'], $form['address'], $ps[0], $ps[1]]);
+            $appId = (int)$insApp->fetchColumn();
 
-            $insDoc  = $pdo->prepare('INSERT INTO application_documents (application_id, requirement_id, requirement_name, file_type) VALUES (?,?,?,?)');
+            $insDoc  = $pdo->prepare('INSERT INTO application_documents (application_id, requirement_id, requirement_name, file_type) VALUES (?,?,?,?) RETURNING id');
             $insFile = $pdo->prepare('INSERT INTO document_files (document_id, version_no, original_name, stored_name, mime_type, size_bytes) VALUES (?,?,?,?,?,?)');
             foreach ($requirements as $r) {
                 $f = $saved[(int)$r['id']];
                 $insDoc->execute([$appId, $r['id'], $r['name'], $r['file_type']]);
-                $insFile->execute([(int)$pdo->lastInsertId(), 1, $f['original'], $f['stored'], $f['mime'], $f['size']]);
+                $docId = (int)$insDoc->fetchColumn();
+                $insFile->execute([$docId, 1, $f['original'], $f['stored'], $f['mime'], $f['size']]);
             }
             if (($me['address'] ?? '') === '') {
                 $pdo->prepare('UPDATE students SET address = ? WHERE id = ?')->execute([$form['address'], $sid]);

@@ -10,7 +10,7 @@ function db(): PDO
     if ($pdo === null) {
         try {
             $pdo = new PDO(
-                'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+                'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME,
                 DB_USER,
                 DB_PASS,
                 [
@@ -20,8 +20,9 @@ function db(): PDO
                 ]
             );
         } catch (PDOException $e) {
+            error_log('VeriScholar DB connection failed: ' . $e->getMessage());
             http_response_code(500);
-            exit('Database connection failed. Make sure MySQL is running and database.sql was imported. ' . $e->getMessage());
+            exit('Database connection failed. Please try again later.' . $e->getMessage());
         }
     }
     return $pdo;
@@ -154,8 +155,8 @@ function require_staff(bool $allowPasswordChange = false): array
 function login_locked(string $kind, string $identifier): bool
 {
     $st = db()->prepare(
-        'SELECT COUNT(*) FROM login_attempts
-         WHERE kind = ? AND identifier = ? AND ip = ? AND attempted_at > (NOW() - INTERVAL ' . LOGIN_WINDOW_MINUTES . ' MINUTE)'
+        "SELECT COUNT(*) FROM login_attempts
+         WHERE kind = ? AND identifier = ? AND ip = ? AND attempted_at > (NOW() - INTERVAL '" . (int)LOGIN_WINDOW_MINUTES . " minutes')"
     );
     $st->execute([$kind, mb_substr($identifier, 0, 100), $_SERVER['REMOTE_ADDR'] ?? '']);
     return (int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS;
@@ -165,7 +166,7 @@ function record_failed_login(string $kind, string $identifier): void
 {
     db()->prepare('INSERT INTO login_attempts (kind, identifier, ip) VALUES (?,?,?)')
         ->execute([$kind, mb_substr($identifier, 0, 100), $_SERVER['REMOTE_ADDR'] ?? '']);
-    db()->exec('DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL 1 DAY)');
+    db()->exec("DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL '1 day')");
 }
 
 function clear_failed_logins(string $kind, string $identifier): void

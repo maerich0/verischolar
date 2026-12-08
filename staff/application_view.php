@@ -83,18 +83,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 elseif ($old === 'Action Required' && $changedCount > 0)            { $new = 'Under Review'; }
                 elseif (in_array($old, ['Requirements Complete', 'Forwarded to PUP Main Campus'], true) && !$allVerified) { $new = 'Under Review'; }
 
+                $pendingNotifications = [];
                 if ($new !== $old) {
                     $pdo->prepare('UPDATE applications SET status = ? WHERE id = ?')->execute([$new, $appId]);
                     log_activity($appId, 'staff', $staffId, 'status_changed', "Status changed from $old to $new.");
                     if ($new === 'Under Review') {
-                        notify((int)$app['student_id'], $appId, 'review', status_notification('Under Review', $app['title'])[1]);
+                        $pendingNotifications[] = ['review', status_notification('Under Review', $app['title'])[1]];
                     }
                 }
                 if ($flagged) {
-                    notify((int)$app['student_id'], $appId, 'correction',
-                        'Correction needed for "' . $app['title'] . '": ' . implode(', ', $flagged) . '. Open your application to see the details and upload the corrected file.');
+                    $pendingNotifications[] = [
+                        'correction',
+                        'Correction needed for "' . $app['title'] . '": ' . implode(', ', $flagged) . '. Open your application to see the details and upload the corrected file.',
+                    ];
                 }
                 $pdo->commit();
+
+                foreach ($pendingNotifications as [$nType, $nMsg]) {
+                    notify((int)$app['student_id'], $appId, $nType, $nMsg);
+                }
+
                 flash($changedCount ? 'success' : 'info', $changedCount ? 'Document review saved.' : 'No changes to save.');
                 if ($changedCount && $allVerified && $docs) {
                     flash('info', 'All documents are verified. You can now set the application to “Requirements Complete”.');
