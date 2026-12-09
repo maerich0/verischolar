@@ -8,7 +8,6 @@
     document.addEventListener('DOMContentLoaded', function () {
         initProviderGroups();
         initNotifBell();
-        initTimelineMore();
         initCardBackgrounds();
         initScholarshipModal();
         initUploadInputs();
@@ -23,22 +22,11 @@
         if (!bell || !badge) { return; }
         bell.addEventListener('shown.bs.dropdown', function () {
             if (badge.classList.contains('d-none')) { return; }
-            fetch(bell.dataset.readUrl, { method: 'POST', credentials: 'same-origin' })
-                .then(function () { badge.classList.add('d-none'); })
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            var headers = meta ? { 'X-CSRF-Token': meta.getAttribute('content') } : {};
+            fetch(bell.dataset.readUrl, { method: 'POST', credentials: 'same-origin', headers: headers })
+                .then(function (res) { if (res.ok) { badge.classList.add('d-none'); } })
                 .catch(function () {});
-        });
-    }
-
-    /* ---------- History timeline: newest few first, the rest behind "See all" ---------- */
-    function initTimelineMore() {
-        var btn = $('tl-toggle');
-        if (!btn) { return; }
-        var extras = document.querySelectorAll('#timeline .tl-extra');
-        btn.addEventListener('click', function () {
-            var open = btn.getAttribute('aria-expanded') === 'true';   // true = expanded -> collapse
-            extras.forEach(function (el) { el.classList.toggle('d-none', open); });
-            btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-            btn.textContent = open ? btn.dataset.more : btn.dataset.less;
         });
     }
 
@@ -46,9 +34,12 @@
     function initCardBackgrounds() {
         document.querySelectorAll('.detail-card').forEach(function (card) {
             var src = card.dataset.image || '';
+            // PHP already renders the cover + caption for cards that have an image (.sch-media).
+            // Only the legacy path (no pre-rendered cover) needs the JS-inserted .sch-top.
+            if (!src || card.querySelector('.sch-media')) { return; }
             var body = card.querySelector('.card-body');
             var title = card.querySelector('.card-title');
-            if (!src || !body || !title || body.querySelector('.sch-top')) { return; }
+            if (!body || !title || body.querySelector('.sch-top')) { return; }
 
             var top = document.createElement('div');
             top.className = 'sch-top';
@@ -151,7 +142,16 @@
             var s = cfg.scholarships[card.dataset.id];
             if (!s) { return; }
             fill(s);
-            toggle($('m-cover-wrap'), false);   // no cover photo inside the popup
+            var imgSrc = s.cover_image || card.dataset.image || '';
+            var mImg = $('m-image');
+            if (imgSrc && mImg) {
+                mImg.src = imgSrc;
+                mImg.style.objectPosition = s.cover_pos || card.dataset.pos || '50% 50%';
+                toggle($('m-cover-wrap'), true);
+            } else {
+                if (mImg) { mImg.removeAttribute('src'); }
+                toggle($('m-cover-wrap'), false);
+            }
             modal.show();
         }
 

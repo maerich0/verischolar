@@ -1,0 +1,34 @@
+# VeriScholar - basic hardening (Apache)
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# Never serve database dumps, documentation, composer files, or example configs from the web root
+<FilesMatch "\.(sql|md|log|ini|example|lock)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<Files "composer.json">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</Files>
+
+# PHP upload limits (ignored if PHP runs as CGI/FPM; set them in php.ini instead)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 6M
+    php_value post_max_size 64M
+    php_value max_file_uploads 40
+</IfModule>

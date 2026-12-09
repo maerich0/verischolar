@@ -3,13 +3,7 @@ require_once __DIR__ . '/../config/config.php';
 $staff = require_staff();
 
 $sid = (int)($_GET['id'] ?? 0);
-$st = db()->prepare('SELECT * FROM scholarships WHERE id = ?');
-$st->execute([$sid]);
-$sch = $st->fetch();
-if (!$sch) {
-    flash('danger', 'Scholarship not found.');
-    redirect('staff/monitor.php');
-}
+$sch = find_or_404('scholarships', $sid, 'staff/monitor.php', 'Scholarship not found.');
 
 /* ---------- Send a reminder to many students at once ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -34,27 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('staff/applicants.php?id=' . $sid);
 }
 
-$filters = ['q' => trim((string)($_GET['q'] ?? '')), 'status' => (string)($_GET['status'] ?? '')];
-$where  = ['a.scholarship_id = ?'];
-$params = [$sid];
-if (in_array($filters['status'], APPLICATION_STATUSES, true)) {
-    $where[] = 'a.status = ?';
-    $params[] = $filters['status'];
-}
-if ($filters['q'] !== '') {
-    $where[] = '(a.full_name ILIKE ? OR st.student_no ILIKE ?)';
-    $like = '%' . $filters['q'] . '%';
-    array_push($params, $like, $like);
-}
-$q = db()->prepare(
-    "SELECT a.*, st.student_no,
-            (SELECT COUNT(*) FROM application_documents d WHERE d.application_id = a.id) AS doc_total,
-            (SELECT COUNT(*) FROM application_documents d WHERE d.application_id = a.id AND d.status = 'Verified') AS doc_ok
-     FROM applications a JOIN students st ON st.id = a.student_id
-     WHERE " . implode(' AND ', $where) . ' ORDER BY a.submitted_at DESC'
-);
-$q->execute($params);
-$apps = $q->fetchAll();
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 25;
+$offset  = ($page - 1) * $perPage;
+
+$q = db()->prepare('SELECT * FROM fn_search_applicants(?, ?, ?, ?, ?)');
+$q->execute([
+    $sid,
+    $filters['q'],
+    in_array($filters['status'], APPLICATION_STATUSES, true) ? $filters['status'] : '',
+    $perPage,
+    $offset,
+]);
+$apps      = $q->fetchAll();
+$totalApps = $apps ? (int)$apps[0]['total_count'] : 0;
+$pages     = max(1, (int)ceil($totalApps / $perPage));
+if ($page > $pages) { $page = $pages; }
 
 $pageTitle = 'Applicants';
 $area = 'staff';
@@ -126,7 +115,20 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 </div>
-<p class="text-muted small mt-2"><?= count($apps) ?> applicant(s) shown.</p>
+<p class="text-muted small mt-2">Showing <?= count($apps) ?> of <?= $totalApps ?> applicant(s).</p>
+<?php if ($pages > 1): ?>
+<nav aria-label="Applicants pagination" class="mt-3">
+    <ul class="pagination justify-content-center mb-0">
+        <?php for ($p = 1; $p <= $pages; $p++):
+            $qs = http_build_query(['id' => $sid, 'q' => $filters['q'], 'status' => $filters['status'], 'page' => $p]);
+        ?>
+            <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+                <a class="page-link" href="<?= url('staff/applicants.php?' . $qs) ?>"><?= $p ?></a>
+            </li>
+        <?php endfor; ?>
+    </ul>
+</nav>
+<?php endif; ?>
 <?php endif; ?>
 
 <div class="modal fade" id="remindModal" tabindex="-1" aria-hidden="true">

@@ -3,14 +3,7 @@ require_once __DIR__ . '/../config/config.php';
 $me  = require_student();
 $sid = (int)$me['id'];
 $id  = (int)($_GET['id'] ?? 0);
-
-$st = db()->prepare('SELECT * FROM scholarships WHERE id = ?');
-$st->execute([$id]);
-$sch = $st->fetch();
-if (!$sch) {
-    flash('danger', 'Scholarship not found.');
-    redirect('student/home.php');
-}
+$sch = find_or_404('scholarships', $id, 'student/home.php', 'Scholarship not found.');
 
 // Already applied? Go to the existing application.
 $ex = db()->prepare('SELECT id FROM applications WHERE student_id = ? AND scholarship_id = ?');
@@ -73,25 +66,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         try {
             $pdo->beginTransaction();
-            $insApp = $pdo->prepare(
-                'INSERT INTO applications (student_id, scholarship_id, applicant_type, full_name, birthday, address, program, year_section)
-                 VALUES (?,?,?,?,?,?,?,?) RETURNING id'
-            );
-            $insApp->execute([$sid, $id, $form['applicant_type'], $form['full_name'], $form['birthday'], $form['address'], $ps[0], $ps[1]]);
-            $appId = (int)$insApp->fetchColumn();
-
-            $insDoc  = $pdo->prepare('INSERT INTO application_documents (application_id, requirement_id, requirement_name, file_type) VALUES (?,?,?,?) RETURNING id');
-            $insFile = $pdo->prepare('INSERT INTO document_files (document_id, version_no, original_name, stored_name, mime_type, size_bytes) VALUES (?,?,?,?,?,?)');
+            $docsPayload = [];
             foreach ($requirements as $r) {
                 $f = $saved[(int)$r['id']];
-                $insDoc->execute([$appId, $r['id'], $r['name'], $r['file_type']]);
-                $docId = (int)$insDoc->fetchColumn();
-                $insFile->execute([$docId, 1, $f['original'], $f['stored'], $f['mime'], $f['size']]);
+                $docsPayload[] = [
+                    'requirement_id'   => (int)$r['id'],
+                    'requirement_name' => $r['name'],
+                    'file_type'        => $r['file_type'],
+                    'original_name'    => $f['original'],
+                    'stored_name'      => $f['stored'],
+                    'mime_type'        => $f['mime'],
+                    'size_bytes'       => $f['size'],
+                ];
             }
-            if (($me['address'] ?? '') === '') {
-                $pdo->prepare('UPDATE students SET address = ? WHERE id = ?')->execute([$form['address'], $sid]);
-            }
-            log_activity($appId, 'student', $sid, 'submitted', 'Application submitted with ' . count($requirements) . ' document(s).');
+            $call = $pdo->prepare('CALL sp_create_application(?,?,?,?,?,?,?,?,?,NULL)');
+            $call->execute([
+                $sid, $id, $form['applicant_type'], $form['full_name'], $form['birthday'],
+                $form['address'], $ps[0], $ps[1], json_encode($docsPayload, JSON_UNESCAPED_UNICODE),
+            ]);
+            $appId = (int)$call->fetchColumn();
+
             notify($sid, $appId, 'received', status_notification('Submitted', $sch['title'])[1]);
             $pdo->commit();
 

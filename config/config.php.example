@@ -4,10 +4,10 @@ declare(strict_types=1);
 /* ---------- Application ---------- */
 const APP_NAME = 'VeriScholar';
 
-/* ---------- Database (edit to match your MySQL setup) ---------- */
+/* ---------- Database (edit to match your PostgreSQL setup) ---------- */
 const DB_HOST = '127.0.0.1';
 const DB_NAME = 'verischolar';
-const DB_USER = 'root';           // <-- change this
+const DB_USER = 'postgres';       // <-- change this
 const DB_PASS = '';               // <-- change this
 const DB_PORT = '5432';
 

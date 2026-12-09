@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
-$me = require_student();
+$me = require_student(true);
+$forced = (int)($me['must_change_password'] ?? 0) === 1;
 
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -15,7 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($new !== $new2) { $errors[] = 'New passwords do not match.'; }
     }
     if (!$errors) {
-        db()->prepare('UPDATE students SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $me['id']]);
+        db()->prepare('UPDATE students SET password_hash = ?, must_change_password = 0 WHERE id = ?')
+            ->execute([password_hash($new, PASSWORD_DEFAULT), $me['id']]);
         flash('success', 'Password changed.');
         redirect('student/profile.php');
     }
@@ -27,6 +29,9 @@ $nav  = 'profile';
 require __DIR__ . '/../includes/header.php';
 ?>
 <h1 class="h3 page-title mb-3">Account / Profile</h1>
+<?php if ($forced): ?>
+    <div class="alert alert-warning"><i class="bi bi-shield-exclamation"></i> Your account is using a temporary password. Please set a new password to continue.</div>
+<?php endif; ?>
 <?php if ($errors): ?>
     <div class="alert alert-danger"><ul class="mb-0"><?php foreach ($errors as $er): ?><li><?= e($er) ?></li><?php endforeach; ?></ul></div>
 <?php endif; ?>

@@ -34,9 +34,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $new = store_upload($_FILES['file'] ?? [], $doc['requirement_name'], $doc['file_type']);
             $pdo = db();
             $pdo->beginTransaction();
+            $lock = $pdo->prepare('SELECT id FROM application_documents WHERE id = ? AND application_id = ? FOR UPDATE');
+            $lock->execute([$docId, $appId]);
             $ver = $pdo->prepare('SELECT COALESCE(MAX(version_no), 0) + 1 FROM document_files WHERE document_id = ?');
             $ver->execute([$docId]);
             $versionNo = (int)$ver->fetchColumn();
+            if ($versionNo > 10) {
+                $pdo->rollBack();
+                delete_upload($new['stored']);
+                flash('danger', 'Maximum resubmission limit (10 versions) reached for this document. Please contact OSAS.');
+                redirect('student/application.php?id=' . $appId);
+            }
 
             $pdo->prepare('UPDATE document_files SET is_current = 0 WHERE document_id = ?')->execute([$docId]);
             $pdo->prepare('INSERT INTO document_files (document_id, version_no, original_name, stored_name, mime_type, size_bytes) VALUES (?,?,?,?,?,?)')
@@ -55,10 +63,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
             flash('success', 'Document uploaded. OSAS will review it again.');
         } catch (RuntimeException $ex) {
+            if ($new) { delete_upload($new['stored']); }
             flash('danger', $ex->getMessage());
-        } catch (PDOException $ex) {
+        } catch (Throwable $ex) {
             if (db()->inTransaction()) { db()->rollBack(); }
             if ($new) { delete_upload($new['stored']); }
+            error_log('VeriScholar document replace failed: ' . $ex->getMessage());
             flash('danger', 'Could not save your file. Please try again.');
         }
     }

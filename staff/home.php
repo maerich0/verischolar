@@ -24,42 +24,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'delete_provider') {
         $provider = trim((string)($_POST['provider'] ?? ''));
         $pdo = db();
+        try {
+            $pdo->beginTransaction();
+            $call = $pdo->prepare('CALL sp_delete_provider(?, NULL, NULL)');
+            $call->execute([$provider]);
+            $res = $call->fetch() ?: ['o_deleted_count' => 0, 'o_cover_images' => '{}'];
+            $pdo->commit();
 
-        // Empty provider = the "Other Scholarships" tab (scholarships with no provider)
-        $cond = $provider === '' ? "(provider IS NULL OR provider = '')" : 'provider = ?';
-        $args = $provider === '' ? [] : [$provider];
-
-        $q = $pdo->prepare("SELECT id, title, cover_image FROM scholarships WHERE $cond");
-        $q->execute($args);
-        $items = $q->fetchAll();
-
-        if (!$items) {
-            flash('info', 'That provider has no scholarships.');
-        } else {
-            $ids = array_map(fn($r) => (int)$r['id'], $items);
-            $in  = implode(',', array_fill(0, count($ids), '?'));
-
-            $c = $pdo->prepare("SELECT COUNT(*) FROM applications WHERE scholarship_id IN ($in)");
-            $c->execute($ids);
-            $appCount = (int)$c->fetchColumn();
-
-            if ($appCount > 0) {
-                flash('danger', "Cannot delete this provider: its scholarships already have $appCount application(s). Close the scholarships instead.");
+            $deletedCount = (int)($res['o_deleted_count'] ?? 0);
+            if ($deletedCount === 0) {
+                flash('info', 'That provider has no scholarships.');
             } else {
-                try {
-                    $pdo->beginTransaction();
-                    $pdo->prepare("DELETE FROM scholarship_requirements WHERE scholarship_id IN ($in)")->execute($ids);
-                    $pdo->prepare("DELETE FROM scholarships WHERE id IN ($in)")->execute($ids);
-                    $pdo->commit();
-                    foreach ($items as $r) {
-                        if (!empty($r['cover_image'])) { @unlink(__DIR__ . '/../' . $r['cover_image']); }
-                    }
-                    flash('success', 'Provider "' . ($provider !== '' ? $provider : 'Other Scholarships') . '" and its ' . count($ids) . ' scholarship(s) were deleted.');
-                } catch (Throwable $e) {
-                    if ($pdo->inTransaction()) { $pdo->rollBack(); }
-                    flash('danger', 'Could not delete the provider. It may still be in use.');
+                $rawImgs = trim((string)($res['o_cover_images'] ?? ''), '{}');
+                foreach ($rawImgs !== '' ? explode(',', $rawImgs) : [] as $imgPath) {
+                    $imgPath = trim($imgPath, '" ');
+                    if ($imgPath !== '') { @unlink(__DIR__ . '/../' . $imgPath); }
                 }
+                flash('success', 'Provider "' . ($provider !== '' ? $provider : 'Other Scholarships') . '" and its ' . $deletedCount . ' scholarship(s) were deleted.');
             }
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            flash('danger', str_contains($e->getMessage(), 'already have')
+                ? 'Cannot delete this provider: its scholarships already have submitted applications. Close the scholarships instead.'
+                : 'Could not delete the provider. It may still be in use.');
         }
     }
     redirect('staff/home.php');
@@ -69,15 +56,15 @@ $pdo = db();
 $scholarships = $pdo->query('SELECT * FROM scholarships ORDER BY created_at DESC, id DESC')->fetchAll();
 $reqsBy = requirements_by_scholarship();
 
+$statRow = $pdo->query('SELECT * FROM fn_get_scholarship_stats()')->fetch() ?: [];
 $stats = [
-    'open'   => 0,
-    'apps'   => (int)$pdo->query('SELECT COUNT(*) FROM applications')->fetchColumn(),
-    'review' => (int)$pdo->query("SELECT COUNT(*) FROM applications WHERE status IN ('Submitted','Under Review')")->fetchColumn(),
-    'action' => (int)$pdo->query("SELECT COUNT(*) FROM applications WHERE status = 'Action Required'")->fetchColumn(),
+    'open'   => (int)($statRow['open_count'] ?? 0),
+    'apps'   => (int)($statRow['total_apps'] ?? 0),
+    'review' => (int)($statRow['awaiting_review'] ?? 0),
+    'action' => (int)($statRow['waiting_students'] ?? 0),
 ];
 $payload = [];
 foreach ($scholarships as $s) {
-    if (scholarship_accepting($s)) { $stats['open']++; }
     $payload[(int)$s['id']] = scholarship_payload($s, $reqsBy[(int)$s['id']] ?? []);
 }
 $vs = ['mode' => 'staff', 'scholarships' => $payload];

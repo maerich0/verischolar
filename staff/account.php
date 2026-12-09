@@ -1,10 +1,13 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 $me = require_staff(true);   // reachable while the first-login password change is pending
-$forced = (int)$me['must_change_password'] === 1;
+$forced  = (int)$me['must_change_password'] === 1;
+$isAdmin = is_staff_admin($me);
 
 $tab = (string)($_GET['tab'] ?? 'me');
-if ($forced || !in_array($tab, ['me', 'staff', 'students'], true)) { $tab = 'me'; }
+if ($forced || !in_array($tab, ['me', 'staff', 'students'], true) || ($tab === 'staff' && !$isAdmin)) {
+    $tab = 'me';
+}
 $errors = [];
 $old = ['username' => '', 'full_name' => ''];
 
@@ -29,25 +32,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($forced) {
         $errors[] = 'Please change your password first.';
     } elseif ($action === 'add_staff') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            exit('Only OSAS administrators can manage staff accounts.');
+        }
         $tab = 'staff';
         $old['username']  = trim((string)($_POST['username'] ?? ''));
         $old['full_name'] = trim((string)($_POST['full_name'] ?? ''));
+        $role = ($_POST['role'] ?? 'staff') === 'admin' ? 'admin' : 'staff';
         $pwd = (string)($_POST['password'] ?? '');
         if (!preg_match('/^[A-Za-z0-9 _.\-]{3,50}$/', $old['username'])) { $errors[] = 'Username must be 3–50 characters (letters, numbers, spaces, . _ -).'; }
         if ($old['full_name'] === '' || mb_strlen($old['full_name']) > 120) { $errors[] = 'Please enter the staff member\'s full name.'; }
         array_push($errors, ...password_errors($pwd));
         if (!$errors) {
-            $c = db()->prepare('SELECT COUNT(*) FROM staff WHERE username = ?');
+            $c = db()->prepare('SELECT COUNT(*) FROM staff WHERE LOWER(username) = LOWER(?)');
             $c->execute([$old['username']]);
             if ((int)$c->fetchColumn() > 0) { $errors[] = 'That username is already taken.'; }
         }
         if (!$errors) {
-            db()->prepare('INSERT INTO staff (username, full_name, password_hash, must_change_password) VALUES (?,?,?,1)')
-                ->execute([$old['username'], $old['full_name'], password_hash($pwd, PASSWORD_DEFAULT)]);
+            db()->prepare('INSERT INTO staff (username, full_name, role, password_hash, must_change_password) VALUES (?,?,?,?,1)')
+                ->execute([$old['username'], $old['full_name'], $role, password_hash($pwd, PASSWORD_DEFAULT)]);
             flash('success', 'OSAS account created. The new user must change the password at first login.');
             redirect('staff/account.php?tab=staff');
         }
     } elseif ($action === 'toggle_staff') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            exit('Only OSAS administrators can manage staff accounts.');
+        }
         $sid = (int)($_POST['id'] ?? 0);
         if ($sid === (int)$me['id']) {
             flash('danger', 'You cannot deactivate your own account.');
@@ -61,8 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stu->execute([(int)($_POST['id'] ?? 0)]);
         if ($row = $stu->fetch()) {
             $temp = 'Vs' . random_int(10000000, 99999999);
-            db()->prepare('UPDATE students SET password_hash = ? WHERE id = ?')->execute([password_hash($temp, PASSWORD_DEFAULT), $row['id']]);
-            flash('success', 'Temporary password for ' . $row['full_name'] . ': ' . $temp . '  (shown once; ask the student to change it from Account/Profile).');
+            db()->prepare('UPDATE students SET password_hash = ?, must_change_password = 1 WHERE id = ?')
+                ->execute([password_hash($temp, PASSWORD_DEFAULT), $row['id']]);
+            flash('success', 'Temporary password for ' . $row['full_name'] . ': ' . $temp . '  (shown once; the student will be prompted to change it on login).');
         }
         redirect('staff/account.php?tab=students&q=' . urlencode((string)($_POST['q'] ?? '')));
     }
@@ -70,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $staffList = $students = [];
 if ($tab === 'staff') {
-    $staffList = db()->query('SELECT id, username, full_name, is_active, created_at FROM staff ORDER BY id')->fetchAll();
+    $staffList = db()->query('SELECT id, username, full_name, role, is_active, created_at FROM staff ORDER BY id')->fetchAll();
 }
 $q = trim((string)($_GET['q'] ?? ''));
 if ($tab === 'students') {
@@ -99,7 +112,7 @@ require __DIR__ . '/../includes/header.php';
 <ul class="nav nav-tabs mb-4 account-tabs">
     <li class="nav-item"><a class="nav-link <?= $tab === 'me' ? 'active' : '' ?>" href="<?= url('staff/account.php') ?>">My Account</a></li>
     <?php if (!$forced): ?>
-    <li class="nav-item"><a class="nav-link <?= $tab === 'staff' ? 'active' : '' ?>" href="<?= url('staff/account.php?tab=staff') ?>">OSAS Accounts</a></li>
+    <?php if ($isAdmin): ?><li class="nav-item"><a class="nav-link <?= $tab === 'staff' ? 'active' : '' ?>" href="<?= url('staff/account.php?tab=staff') ?>">OSAS Accounts</a></li><?php endif; ?>
     <li class="nav-item"><a class="nav-link <?= $tab === 'students' ? 'active' : '' ?>" href="<?= url('staff/account.php?tab=students') ?>">Student Accounts</a></li>
     <?php endif; ?>
 </ul>
@@ -131,11 +144,12 @@ require __DIR__ . '/../includes/header.php';
     <div class="col-lg-7">
         <div class="panel p-0"><div class="table-responsive">
             <table class="table align-middle mb-0">
-                <thead><tr><th>Name</th><th>Username</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($staffList as $s): ?>
                     <tr>
                         <td><?= e($s['full_name']) ?></td><td><?= e($s['username']) ?></td>
+                        <td><span class="badge bg-light text-dark border"><?= e(ucfirst($s['role'] ?? 'staff')) ?></span></td>
                         <td><?= $s['is_active'] ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Deactivated</span>' ?></td>
                         <td class="text-end">
                             <?php if ((int)$s['id'] !== (int)$me['id']): ?>
@@ -156,6 +170,13 @@ require __DIR__ . '/../includes/header.php';
                 <?= csrf_field() ?><input type="hidden" name="action" value="add_staff">
                 <div class="mb-3"><label class="form-label" for="full_name">Full Name</label><input class="form-control" id="full_name" name="full_name" required maxlength="120" value="<?= e($old['full_name']) ?>"></div>
                 <div class="mb-3"><label class="form-label" for="username">Username</label><input class="form-control" id="username" name="username" required maxlength="50" value="<?= e($old['username']) ?>"></div>
+                <div class="mb-3">
+                    <label class="form-label" for="role">Role</label>
+                    <select class="form-select" id="role" name="role">
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
                 <div class="mb-3"><label class="form-label" for="password">Temporary Password</label><input class="form-control" type="password" id="password" name="password" required autocomplete="new-password"><div class="form-text">The user must change it at first login.</div></div>
                 <button class="btn btn-pup">Create Account</button>
             </form>

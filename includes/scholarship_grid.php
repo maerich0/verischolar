@@ -13,33 +13,36 @@
  */
 $isStaff = $mode === 'staff';
 
-// Photos per provider. The first pattern that matches "provider + title" wins. Files live in /images.
-//   [pattern, photo on the provider card (outside), photo of the banner + popup (after clicking the provider)]
-$groupImages = [
-    ['/\bched\b|commission on higher education/i', 'images/CHED.jpg',      'images/CHED2.jpg'],
-    ['/\bpup\b|polytechnic|academic excellence/i', 'images/PUP2.jpg',      'images/PUP3.jpg'],
-    ['/municipality|local government|\bsto\.? tomas\b/i', 'images/STO.TOMAS.jpg', 'images/STO.TOMAS2.jpg'],
-];
-$groupImage = function (string $provider, string $title) use ($groupImages): array {
-    $subject = $provider . ' ' . $title;
-    foreach ($groupImages as [$pattern, $cover, $banner]) {
-        if (preg_match($pattern, $subject)) { return [$cover, $banner]; }
-    }
-    return ['', ''];
-};
+// Load provider metadata (cover_image, banner_image) from the database
+$providersById = [];
+$providersByName = [];
+foreach (db()->query('SELECT id, name, cover_image, banner_image FROM providers') as $pr) {
+    $providersById[(int)$pr['id']] = $pr;
+    $providersByName[mb_strtolower(trim($pr['name']))] = $pr;
+}
 
 // Group the scholarships by provider (keeps the existing order: open ones first)
 $groups = [];
 foreach ($scholarships as $s) {
-    $provName = trim((string)optional_text($s['provider']));
-    $name     = $provName !== '' ? $provName : 'Other Scholarships';
-    $key      = mb_strtolower($name);
+    $provRow  = !empty($s['provider_id']) ? ($providersById[(int)$s['provider_id']] ?? null) : null;
+    $provName = $provRow ? $provRow['name'] : trim((string)optional_text($s['provider']));
+    if (!$provRow && $provName !== '') {
+        $provRow = $providersByName[mb_strtolower($provName)] ?? null;
+    }
+    $name = $provName !== '' ? $provName : 'Other Scholarships';
+    $key  = mb_strtolower($name);
     if (!isset($groups[$key])) {
-        $groups[$key] = ['id' => 'g' . substr(md5($key), 0, 8), 'name' => $name, 'items' => [], 'open' => 0, 'cover' => '', 'img' => ''];
+        $groups[$key] = [
+            'id'    => 'g' . substr(md5($key), 0, 8),
+            'name'  => $name,
+            'items' => [],
+            'open'  => 0,
+            'cover' => $provRow['cover_image'] ?? '',
+            'img'   => $provRow['banner_image'] ?? '',
+        ];
     }
     $groups[$key]['items'][] = $s;
     if (scholarship_accepting($s)) { $groups[$key]['open']++; }
-    if ($groups[$key]['img'] === '') { [$groups[$key]['cover'], $groups[$key]['img']] = $groupImage($name, (string)$s['title']); }
 }
 ?>
 <?php if (!$scholarships): ?>
@@ -89,11 +92,28 @@ foreach ($scholarships as $s) {
             $desc      = optional_text($s['description']);
         ?>
             <div class="col-md-6 col-xl-4">
-<?php $cardImg = !empty($s['cover_image']) ? $s['cover_image'] : ''; // only the scholarship's own cover; none = plain normal card ?>
-<div class="card sch-card detail-card <?= $accepting ? '' : 'is-closed' ?>" data-id="<?= (int)$s['id'] ?>"<?= $cardImg ? ' data-image="' . e(url($cardImg)) . '"' : '' ?>>                    <div class="sch-overlay" aria-hidden="true"><?= $isStaff ? 'View' : ($accepting ? 'Apply Now!' : 'View Details') ?></div>
+<?php
+    $ownImg  = !empty($s['cover_image']) && is_file(__DIR__ . '/../' . $s['cover_image']) ? $s['cover_image'] : '';
+    $cardImg = $ownImg !== '' ? $ownImg : ($g['img'] ?? '');
+    $cardPos = $ownImg !== '' ? ($s['cover_pos'] ?? '50% 50%') : '50% 50%';
+?>
+<div class="card sch-card detail-card <?= $accepting ? '' : 'is-closed' ?>" data-id="<?= (int)$s['id'] ?>"<?= $cardImg ? ' data-image="' . e(url($cardImg)) . '" data-pos="' . e($cardPos) . '"' : '' ?>>
+    <?php if ($cardImg): ?>
+    <div class="sch-media">
+        <div class="sch-cover" style="--img-pos: <?= e($cardPos) ?>;">
+            <img src="<?= e(url($cardImg)) ?>" alt="" loading="lazy">
+        </div>
+        <div class="sch-media-caption">
+            <div class="sch-flag <?= $accepting ? 'open' : 'closed' ?>"><?= $accepting ? 'Accepting applications' : 'Closed' ?></div>
+            <h3 class="card-title h5"><?= e($s['title']) ?></h3>
+        </div>
+    </div>
+    <?php endif; ?>                    <div class="sch-overlay" aria-hidden="true"><?= $isStaff ? 'View' : ($accepting ? 'Apply Now!' : 'View Details') ?></div>
                     <div class="card-body d-flex flex-column">
-                        <div class="sch-flag <?= $accepting ? 'open' : 'closed' ?>"><?= $accepting ? 'Accepting applications' : 'Closed' ?></div>
-                        <h3 class="card-title h5"><?= e($s['title']) ?></h3>
+        <?php if (!$cardImg): ?>
+            <div class="sch-flag <?= $accepting ? 'open' : 'closed' ?>"><?= $accepting ? 'Accepting applications' : 'Closed' ?></div>
+            <h3 class="card-title h5"><?= e($s['title']) ?></h3>
+        <?php endif; ?>
                         <?php if ($desc): ?>
                             <p class="card-text small text-secondary mb-0"><?= e(mb_strimwidth($desc, 0, 110, '…')) ?></p>
                         <?php endif; ?>

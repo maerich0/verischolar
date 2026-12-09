@@ -56,9 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     /* ---------------- Sign up (step 1: collect info, send OTP) ---------------- */
     if ($formName === 'signup') {
-        foreach (['full_name', 'student_no', 'email', 'birthday', 'program', 'year_section'] as $k) {
+        foreach (['full_name', 'student_no', 'birthday', 'program', 'year_section'] as $k) {
             $old[$k] = trim((string)($_POST[$k] ?? ''));
         }
+        $old['email'] = mb_strtolower(trim((string)($_POST['email'] ?? '')));
         $pwd  = (string)($_POST['password'] ?? '');
         $pwd2 = (string)($_POST['password2'] ?? '');
 
@@ -84,15 +85,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Passwords do not match.';
         }
         if (!$errors) {
-            $chk = db()->prepare('SELECT COUNT(*) FROM students WHERE student_no = ?');
+            $chk = db()->prepare('SELECT COUNT(*) FROM students WHERE LOWER(student_no) = LOWER(?)');
             $chk->execute([$old['student_no']]);
             if ((int)$chk->fetchColumn() > 0) {
                 $errors[] = 'That student number is already registered. Please log in instead.';
             }
-            $chkEmail = db()->prepare('SELECT COUNT(*) FROM students WHERE email = ?');
+            $chkEmail = db()->prepare('SELECT COUNT(*) FROM students WHERE LOWER(email) = ?');
             $chkEmail->execute([$old['email']]);
             if ((int)$chkEmail->fetchColumn() > 0) {
                 $errors[] = 'That email address is already registered. Please log in instead.';
+            }
+        }
+        if (!$errors) {
+            db()->exec('DELETE FROM signup_otps WHERE expires_at < NOW()');
+            $recent = db()->prepare(
+                "SELECT EXTRACT(EPOCH FROM (NOW() - last_sent_at)) AS elapsed
+                 FROM signup_otps WHERE LOWER(email) = ? ORDER BY last_sent_at DESC LIMIT 1"
+            );
+            $recent->execute([$old['email']]);
+            $elapsed = $recent->fetchColumn();
+            if ($elapsed !== false && (float)$elapsed < OTP_RESEND_COOLDOWN_SECONDS) {
+                $wait = (int)ceil(OTP_RESEND_COOLDOWN_SECONDS - (float)$elapsed);
+                $errors[] = "A verification code was recently sent to this email. Please wait {$wait} second(s) before requesting another.";
             }
         }
         if (!$errors) {
@@ -144,14 +158,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             otp_clear_pending();
             $otpErrors[] = 'Too many incorrect attempts. Please sign up again to receive a new code.';
         } elseif ($code === '' || !password_verify($code, $row['otp_hash'])) {
-            db()->prepare('UPDATE signup_otps SET attempts = attempts + 1 WHERE id = ?')->execute([$row['id']]);
-            $left = OTP_MAX_ATTEMPTS - ((int)$row['attempts'] + 1);
-            $otpErrors[] = 'Incorrect code.' . ($left > 0 ? " $left attempt(s) left." : '');
-            $pending = otp_find_pending();
+            $nextAttempts = (int)$row['attempts'] + 1;
+            if ($nextAttempts >= OTP_MAX_ATTEMPTS) {
+                otp_clear_pending();
+                $otpErrors[] = 'Too many incorrect attempts. Please sign up again to receive a new code.';
+                $pending = null;
+            } else {
+                db()->prepare('UPDATE signup_otps SET attempts = ? WHERE id = ?')->execute([$nextAttempts, $row['id']]);
+                $left = OTP_MAX_ATTEMPTS - $nextAttempts;
+                $otpErrors[] = "Incorrect code. $left attempt(s) left.";
+                $pending = otp_find_pending();
+            }
         } else {
             $data = json_decode($row['payload'], true);
             try {
-                $chk = db()->prepare('SELECT COUNT(*) FROM students WHERE student_no = ? OR email = ?');
+                $chk = db()->prepare('SELECT COUNT(*) FROM students WHERE LOWER(student_no) = LOWER(?) OR LOWER(email) = LOWER(?)');
                 $chk->execute([$data['student_no'], $data['email']]);
                 if ((int)$chk->fetchColumn() > 0) {
                     $otpErrors[] = 'That student number or email was registered by someone else while you were verifying. Please sign up again.';
@@ -211,12 +232,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (login_locked('student', $no)) {
             $loginError = 'Too many failed attempts. Please wait ' . LOGIN_WINDOW_MINUTES . ' minutes and try again.';
         } else {
-            $st = db()->prepare('SELECT * FROM students WHERE student_no = ? LIMIT 1');
+            $st = db()->prepare('SELECT * FROM students WHERE LOWER(student_no) = LOWER(?) LIMIT 1');
             $st->execute([$no]);
             $user = $st->fetch();
             if ($user && password_verify($pwd, $user['password_hash'])) {
                 clear_failed_logins('student', $no);
                 session_regenerate_id(true);
+                unset($_SESSION['csrf']);
                 $_SESSION['student_id'] = (int)$user['id'];
                 $next = (string)($_SESSION['after_login'] ?? '');
                 unset($_SESSION['after_login']);

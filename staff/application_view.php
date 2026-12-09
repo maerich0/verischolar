@@ -63,20 +63,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $pdo->beginTransaction();
-                $upd = $pdo->prepare('UPDATE application_documents SET status = ?, staff_comment = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND application_id = ?');
+                $upd = $pdo->prepare('CALL sp_review_document(?,?,?,?,?)');
                 $changedCount = 0; $anyNeeds = false; $allVerified = true; $flagged = [];
                 foreach ($plan as $did => $p) {
                     if ($p['status'] === 'Needs Correction') { $anyNeeds = true; }
                     if ($p['status'] !== 'Verified') { $allVerified = false; }
                     if (!$p['changed']) { continue; }
                     $changedCount++;
-                    $upd->execute([$p['status'], $p['comment'] !== '' ? $p['comment'] : null, $staffId, $did, $appId]);
-                    log_activity($appId, 'staff', $staffId, 'doc_reviewed',
-                        $p['doc']['requirement_name'] . ': ' . $p['status'] . ($p['comment'] !== '' ? ' - ' . $p['comment'] : ''));
+                    $upd->execute([$did, $appId, $p['status'], $p['comment'], $staffId]);
                     if ($p['status'] === 'Needs Correction') { $flagged[] = $p['doc']['requirement_name']; }
                 }
 
-                // The overall status follows the document review
+                // The overall status follows the document review (trg_audit_application_status logs the change)
                 $old = $app['status']; $new = $old;
                 if ($anyNeeds)                                                      { $new = 'Action Required'; }
                 elseif ($old === 'Submitted' && $changedCount > 0)                  { $new = 'Under Review'; }
@@ -85,8 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pendingNotifications = [];
                 if ($new !== $old) {
-                    $pdo->prepare('UPDATE applications SET status = ? WHERE id = ?')->execute([$new, $appId]);
-                    log_activity($appId, 'staff', $staffId, 'status_changed', "Status changed from $old to $new.");
+                    $pdo->prepare('CALL sp_update_application_status(?,?,?,?)')->execute([$appId, $new, (string)$app['staff_message'], $staffId]);
                     if ($new === 'Under Review') {
                         $pendingNotifications[] = ['review', status_notification('Under Review', $app['title'])[1]];
                     }
@@ -130,10 +127,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$errors) {
             $old = $app['status'];
-            $pdo->prepare('UPDATE applications SET status = ?, staff_message = ? WHERE id = ?')->execute([$new, $msg !== '' ? $msg : null, $appId]);
+            $pdo->prepare('CALL sp_update_application_status(?,?,?,?)')->execute([$appId, $new, $msg, $staffId]);
             if ($new !== $old || $msg !== (string)$app['staff_message']) {
-                log_activity($appId, 'staff', $staffId, 'status_changed',
-                    $new !== $old ? "Status changed from $old to $new." . ($msg !== '' ? " Message: $msg" : '') : "OSAS updated the message: $msg");
                 [$type, $text] = status_notification($new, $app['title']);
                 notify((int)$app['student_id'], $appId, $type, $text . ($msg !== '' ? " Message from OSAS: $msg" : ''));
             }

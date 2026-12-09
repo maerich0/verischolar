@@ -1,14 +1,15 @@
 # Composer dependencies
 vendor/
 
-# User-uploaded files
-uploads/
-
-# Server config (Apache)
-.htaccess
+# User-uploaded files (keep directory and Apache hardening files)
+uploads/*
+!uploads/.htaccess
+!uploads/index.html
 
 # Database dumps (contain sample data / password hashes)
-*.sql
+*dump*.sql
+*backup*.sql
+seed_*.sql
 
 # Environment / config with real credentials
 config/config.php

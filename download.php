@@ -6,6 +6,19 @@
  */
 require_once __DIR__ . '/config/config.php';
 
+// Lightweight per-session rate limit (60 requests / 60s)
+$now = time();
+$dlWindow = $_SESSION['dl_rate'] ?? ['start' => $now, 'count' => 0];
+if ($now - (int)$dlWindow['start'] >= 60) {
+    $dlWindow = ['start' => $now, 'count' => 0];
+}
+$dlWindow['count']++;
+$_SESSION['dl_rate'] = $dlWindow;
+if ($dlWindow['count'] > 60) {
+    http_response_code(429);
+    exit('Too many file requests. Please wait a moment and try again.');
+}
+
 $id = (int)($_GET['id'] ?? 0);
 $st = db()->prepare(
     'SELECT f.*, a.student_id

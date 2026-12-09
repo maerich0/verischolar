@@ -2,13 +2,23 @@
 require_once __DIR__ . '/../config/config.php';
 require_staff();
 
-$rows = db()->query(
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 12;
+$total   = (int)db()->query('SELECT COUNT(*) FROM scholarships')->fetchColumn();
+$pages   = max(1, (int)ceil($total / $perPage));
+if ($page > $pages) { $page = $pages; }
+$offset  = ($page - 1) * $perPage;
+
+$st = db()->prepare(
     "SELECT s.id, s.title, s.slots, s.deadline,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id) AS total_apps,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND a.status IN ('Submitted','Under Review')) AS to_review,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND a.status = 'Action Required') AS waiting
-     FROM scholarships s ORDER BY s.created_at DESC, s.id DESC"
-)->fetchAll();
+     FROM scholarships s ORDER BY s.created_at DESC, s.id DESC
+     LIMIT ? OFFSET ?"
+);
+$st->execute([$perPage, $offset]);
+$rows = $st->fetchAll();
 
 $pageTitle = 'Monitor';
 $area = 'staff';
@@ -43,5 +53,16 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <?php endforeach; ?>
 </div>
+<?php if ($pages > 1): ?>
+<nav aria-label="Scholarships pagination" class="mt-4">
+    <ul class="pagination justify-content-center mb-0">
+        <?php for ($p = 1; $p <= $pages; $p++): ?>
+            <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+                <a class="page-link" href="<?= url('staff/monitor.php?page=' . $p) ?>"><?= $p ?></a>
+            </li>
+        <?php endfor; ?>
+    </ul>
+</nav>
+<?php endif; ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -3,13 +3,8 @@ require_once __DIR__ . '/../config/config.php';
 require_staff();
 
 $sid = (int)($_GET['id'] ?? 0);
-$st = db()->prepare('SELECT title FROM scholarships WHERE id = ?');
-$st->execute([$sid]);
-$title = $st->fetchColumn();
-if ($title === false) {
-    flash('danger', 'Scholarship not found.');
-    redirect('staff/monitor.php');
-}
+$sch = find_or_404('scholarships', $sid, 'staff/monitor.php', 'Scholarship not found.');
+$title = $sch['title'];
 
 $where  = 'a.scholarship_id = ?';
 $params = [$sid];

@@ -199,9 +199,10 @@ body.area-public .footer-pup { margin-top: 0 !important; }
 .sch-cover { position: relative; height: 200px; overflow: hidden; background: #e9e5dc; }
 .sch-cover.no-img { background: linear-gradient(135deg, var(--pup-maroon-dark), var(--pup-maroon)); }
 .sch-card:focus-visible { outline: 2px solid var(--pup-maroon); outline-offset: 2px; }
-.sch-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease); }
-.sch-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(86, 21, 21, 0) 50%, rgba(86, 21, 21, .3) 100%); }
-.sch-card:hover .sch-cover img { transform: scale(1.06); }
+.sch-cover { overflow: hidden; }
+.sch-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--img-pos, 50% 50%); transition: transform .7s var(--ease); }
+.sch-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, .70) 75%, rgba(255, 255, 255, 1) 100%); }
+.sch-card:hover .sch-cover img { transform: none; }
 .sch-card.is-closed .sch-cover img { filter: grayscale(.85); opacity: .85; }
 .m-cover { height: 210px; margin-bottom: 1rem; border-radius: var(--radius); overflow: hidden; background: #e9e5dc; }
 .m-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -484,33 +485,31 @@ body.area-public .footer-pup { margin-top: 0 !important; }
 .cover-frame:active { cursor: grabbing; }
 
 /* =====================================================================
-   Scholarship card: the cover photo is shown clearly at the top and fades into white.
-   Only the status + title sit in the fade; description and slots/deadline are on plain white.
+   Scholarship card: cover photo on top that fades into the white body;
+   status + title sit over the faded bottom of the photo.
    ===================================================================== */
-.sch-top { margin-bottom: .6rem; contain: paint; }
-.sch-top::before { filter: none; inset: 0 0 3px 0; transform: scale(1.02); transform-origin: center top; }   /* stops 3px short of the bottom: no thin line under the title */
-.detail-card:hover .sch-top::before { transform: scale(1.02); }   /* no hover zoom: it leaked a thin line under the title */
-.detail-card.is-closed .sch-top::before { filter: grayscale(1); opacity: .8; }
-.sch-top::after {
-    background: linear-gradient(180deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0) 50%,
-        rgba(255, 255, 255, .80) 70%,
-        rgba(255, 255, 255, 1) 92%);
+.sch-media { position: relative; overflow: hidden; }
+.sch-media-caption {
+    position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1rem; z-index: 2;
 }
-.sch-top-glass {
-    margin: 0; padding: 6rem .1rem .15rem;      /* the space above the status = the clear part of the photo */
-    background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-.sch-top-glass .sch-flag.open { color: #1f5a2c !important; }
-.sch-top-glass .sch-flag.closed { color: #555 !important; }
-.sch-top-glass .card-title { color: var(--pup-maroon-dark); text-shadow: none; margin-bottom: .1rem; }
-.sch-card .card-body > .card-text { color: #444 !important; }
-.sch-card .card-body > .sch-meta { margin-top: .6rem; }
+.sch-media-caption .sch-flag { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .15rem; }
+.sch-media-caption .sch-flag.open { color: #1f5a2c; }
+.sch-media-caption .sch-flag.closed { color: #666; }
+.sch-media-caption .card-title { color: var(--pup-maroon-dark); font-size: 1.25rem; line-height: 1.25; margin: .1rem 0 0; font-weight: 400; letter-spacing: .005em; }
 @media (max-width: 767.98px) {
-    .sch-top-glass { padding-top: 4.5rem; }
+    .sch-cover { height: 150px; }
 }
 
 /* Add this at the bottom of assets/css/style.css */
 .group-banner { position: relative; }
 .group-banner .gb-delete { position: absolute; top: 12px; right: 12px; }
+
+
+/* Requirement drag-and-drop builder */
+.req-row .req-handle { flex: 0 0 auto; cursor: grab; color: #8a8478; padding: .25rem .1rem; touch-action: none; user-select: none; font-size: 1.15rem; line-height: 1; }
+.req-row .req-handle:hover { color: #7a1f1f; }
+.req-row.dragging { position: fixed; z-index: 1080; margin: 0; background: #fff; border-color: #7a1f1f;
+    box-shadow: 0 12px 28px rgba(0,0,0,.28); transform: scale(1.015); opacity: .97; cursor: grabbing; }
+.req-row.dragging .req-handle { cursor: grabbing; color: #7a1f1f; }
+.req-row.settling { transition: top .16s ease, left .16s ease, box-shadow .16s ease, transform .16s ease; }
+.req-placeholder { margin-bottom: .5rem; border: 2px dashed #7a1f1f; border-radius: 6px; background: rgba(122,31,31,.06); }

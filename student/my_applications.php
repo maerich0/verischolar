@@ -3,14 +3,7 @@ require_once __DIR__ . '/../config/config.php';
 $me  = require_student();
 $sid = (int)$me['id'];
 
-$st = db()->prepare(
-    "SELECT a.*, sc.title,
-            (SELECT COUNT(*) FROM application_documents d WHERE d.application_id = a.id AND d.status = 'Needs Correction') AS needs_fix
-     FROM applications a
-     JOIN scholarships sc ON sc.id = a.scholarship_id
-     WHERE a.student_id = ?
-     ORDER BY a.submitted_at DESC"
-);
+$st = db()->prepare('SELECT * FROM fn_get_student_applications(?)');
 $st->execute([$sid]);
 $apps = $st->fetchAll();
 

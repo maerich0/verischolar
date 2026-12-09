@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($u && password_verify($pwd, $u['password_hash'])) {
             clear_failed_logins('staff', $username);
             session_regenerate_id(true);
+            unset($_SESSION['csrf']);
             $_SESSION['staff_id']   = (int)$u['id'];
             $_SESSION['staff_name'] = $u['full_name'];
             redirect('staff/home.php');
