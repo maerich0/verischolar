@@ -25,8 +25,13 @@ $area = 'staff';
 $nav  = 'monitor';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1 class="h3 page-title mb-1">Monitor</h1>
-<p class="text-muted mb-4">Select a scholarship to see its applicants.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 page-title mb-1">Monitor</h1>
+        <p class="text-muted mb-0">Select a scholarship to see its applicants.</p>
+    </div>
+    <a class="btn btn-outline-pup" href="<?= url('staff/db_monitor.php') ?>"><i class="bi bi-database-check"></i> DB &amp; Trigger Monitor</a>
+</div>
 
 <?php if (!$rows): ?>
     <div class="panel text-center text-muted py-5">No scholarships yet.</div>
