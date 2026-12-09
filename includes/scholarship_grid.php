@@ -21,6 +21,22 @@ foreach (db()->query('SELECT id, name, cover_image, banner_image FROM providers'
     $providersByName[mb_strtolower(trim($pr['name']))] = $pr;
 }
 
+// Default photos per provider when providers.cover_image / banner_image are not set in DB
+$groupImages = [
+    ['/\bched\b|commission on higher education/i',       'images/CHED.jpg',      'images/CHED2.jpg'],
+    ['/\bpup\b|polytechnic|academic excellence/i',       'images/PUP2.jpg',      'images/PUP3.jpg'],
+    ['/municipality|local government|\bsto\.? tomas\b/i', 'images/STO.TOMAS.jpg', 'images/STO.TOMAS2.jpg'],
+];
+$groupImage = static function (string $provider, string $title) use ($groupImages): array {
+    $subject = $provider . ' ' . $title;
+    foreach ($groupImages as [$pattern, $cover, $banner]) {
+        if (preg_match($pattern, $subject)) {
+            return [$cover, $banner];
+        }
+    }
+    return ['', ''];
+};
+
 // Group the scholarships by provider (keeps the existing order: open ones first)
 $groups = [];
 foreach ($scholarships as $s) {
@@ -32,17 +48,28 @@ foreach ($scholarships as $s) {
     $name = $provName !== '' ? $provName : 'Other Scholarships';
     $key  = mb_strtolower($name);
     if (!isset($groups[$key])) {
+        $dbCover = (string)($provRow['cover_image'] ?? '');
+        $dbImg   = (string)($provRow['banner_image'] ?? '');
         $groups[$key] = [
             'id'    => 'g' . substr(md5($key), 0, 8),
             'name'  => $name,
             'items' => [],
             'open'  => 0,
-            'cover' => $provRow['cover_image'] ?? '',
-            'img'   => $provRow['banner_image'] ?? '',
+            'cover' => ($dbCover !== '' && is_file(__DIR__ . '/../' . $dbCover)) ? $dbCover : '',
+            'img'   => ($dbImg !== '' && is_file(__DIR__ . '/../' . $dbImg)) ? $dbImg : '',
         ];
     }
     $groups[$key]['items'][] = $s;
     if (scholarship_accepting($s)) { $groups[$key]['open']++; }
+    if ($groups[$key]['cover'] === '' || $groups[$key]['img'] === '') {
+        [$fbCover, $fbImg] = $groupImage($name, (string)$s['title']);
+        if ($groups[$key]['cover'] === '' && $fbCover !== '' && is_file(__DIR__ . '/../' . $fbCover)) {
+            $groups[$key]['cover'] = $fbCover;
+        }
+        if ($groups[$key]['img'] === '' && $fbImg !== '' && is_file(__DIR__ . '/../' . $fbImg)) {
+            $groups[$key]['img'] = $fbImg;
+        }
+    }
 }
 ?>
 <?php if (!$scholarships): ?>
