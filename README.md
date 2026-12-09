@@ -1,74 +1,62 @@
 # VeriScholar
 
-Scholarship Application Document Submission and Monitoring System for the **Polytechnic University of the Philippines – Sto. Tomas Campus (Office of Student Affairs and Services)**.
+Scholarship Application Document Submission and Monitoring System for **PUP – Sto. Tomas Campus (OSAS)**.
 
-## Requirements
-* PHP 8.1+ (with `ctype`, `fileinfo`, `mbstring`, `openssl`, and `pdo_pgsql` extensions)
-* PostgreSQL 14+
-* Composer
+---
 
-## Setup Instructions
+## What You Need Installed
+* **PHP 8.1 or newer** (with `ctype`, `fileinfo`, `mbstring`, `openssl`, and `pdo_pgsql` enabled)
+* **PostgreSQL 14 or newer** (includes **pgAdmin**)
+* **Composer**
 
-1. **Clone the repository** into your web server root (e.g., `htdocs/verischolar`) or any local folder:
-   ```bash
-   git clone <repository-url>
-   cd verischolar
-   ```
+---
 
-2. **Install PHP dependencies:**
-   ```bash
-   composer install
-   ```
+## Easy Setup Guide
 
-3. **Create and initialize the PostgreSQL database:**
-   - **Fresh install:**
-     ```bash
-     createdb verischolar
-     psql -d verischolar -f database.sql
-     psql -d verischolar -f sql/functions.sql
-     psql -d verischolar -f sql/procedures.sql
-     psql -d verischolar -f sql/triggers.sql
-     ```
-   - **Optional query optimization indexes (requires `pg_trgm` extension):**
-     ```bash
-     psql -d verischolar -f sql/indexes_and_benchmarks.sql
-     ```
-   - **Optional least-privilege database roles (review & change default passwords first):**
-     ```bash
-     psql -d verischolar -f sql/roles.sql
-     ```
-   - **Upgrading an existing database:**
-     ```bash
-     psql -d verischolar -f migrations.sql
-     psql -d verischolar -f sql/functions.sql
-     psql -d verischolar -f sql/procedures.sql
-     psql -d verischolar -f sql/triggers.sql
-     ```
+### 1. Download the project
+Download the ZIP from GitHub and extract it (or run `git clone <repository-url>`), then open a terminal inside the `verischolar` folder.
 
-4. **Configure the application:**
-   - Copy `config/config.php.example` to `config/config.php` and set your PostgreSQL credentials (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_PORT`).
-   - Copy `config/mail_config.php.example` to `config/mail_config.php` and set your Gmail SMTP credentials & `APP_PUBLIC_URL`.
+### 2. Install required PHP packages
+```bash
+composer install
+```
 
-5. **Create the initial OSAS Administrator account:**
-   ```bash
-   php scripts/create_admin.php
-   ```
+### 3. Set up the database using pgAdmin
+1. Open **pgAdmin**.
+2. Right-click **Databases** → **Create** → **Database…**, type `verischolar`, and click **Save**.
+3. Right-click your new `verischolar` database → **Query Tool**.
+4. Click the **Open File** (folder) icon, open each file below **one by one in this exact order**, and click **Execute (▶)** after each:
+   1. `database.sql`
+   2. `sql/functions.sql`
+   3. `sql/procedures.sql`
+   4. `sql/triggers.sql`
 
-6. **File permissions (Linux/macOS):**
-   Ensure the web server user can write to `uploads/` and `images/` (for uploaded student documents and scholarship cover images).
+> **Already have an older VeriScholar database?** Run `migrations.sql` instead of `database.sql`, then run `sql/functions.sql`, `sql/procedures.sql`, and `sql/triggers.sql`.
 
-7. **Run the application:**
-   - Using Apache/Nginx, point your document root or virtual host to the project folder.
-   - Or for local development using PHP's built-in server:
-     ```bash
-     php -S localhost:8080
-     ```
+### 4. Add your database and email settings
+1. Open the `config` folder.
+2. Copy `config.php.example` and rename the copy to `config.php`. Open it and enter your PostgreSQL username (`DB_USER`) and password (`DB_PASS`).
+3. Copy `mail_config.php.example` and rename the copy to `mail_config.php`. Open it and enter your Gmail address, Gmail App Password, and website URL (`APP_PUBLIC_URL`).
 
-8. **Async email notifications:**
-   Queued notification emails are automatically dispatched in the background at the end of the HTTP request (`dispatch_email_queue_async()` in `includes/mailer.php`). You can also schedule the worker via cron / Task Scheduler as a retry fallback for failed deliveries:
-   ```bash
-   php scripts/process_email_queue.php
-   ```
+### 5. Create your first OSAS Admin account
+Run this command in the terminal and follow the prompts:
+```bash
+php scripts/create_admin.php
+```
 
-## Additional Documentation
-* [PostgreSQL High Availability (Streaming Replication) Guide](docs/ha_setup.md)
+### 6. Start the website
+* **Quick local start:** Run this in the terminal, then open `http://localhost:8080` in your browser:
+  ```bash
+  php -S localhost:8080
+  ```
+* **Or using Apache (XAMPP / Laragon):** Place the `verischolar` folder inside `htdocs` / `www` and open `http://localhost/verischolar`.
+
+*(On Linux/macOS, make sure the `uploads/` and `images/` folders are writable by your web server.)*
+
+---
+
+## Optional / Advanced
+* **Email notifications:** Emails are sent automatically in the background. You can also run `php scripts/process_email_queue.php` on a schedule as a retry backup.
+* **Search speed indexes:** Run `sql/indexes_and_benchmarks.sql` in pgAdmin's Query Tool.
+* **Database user roles:** See `sql/roles.sql` (change the default passwords before using in production).
+* **High Availability (Primary/Standby replication):** See [docs/ha_setup.md](docs/ha_setup.md).
