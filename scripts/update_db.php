@@ -31,8 +31,10 @@ if ($psql === '' || !is_file($psql)) {
     exit(1);
 }
 
-$host = DB_HOST === 'localhost' ? '127.0.0.1' : explode(',', DB_HOST)[0];
-$port = explode(',', (string)DB_PORT)[0];
+$pdo = db();
+$node = $pdo->query("SELECT COALESCE(host(inet_server_addr()), '127.0.0.1'), inet_server_port()")->fetch(PDO::FETCH_NUM);
+$host = ($node && !empty($node[0])) ? (string)$node[0] : (DB_HOST === 'localhost' ? '127.0.0.1' : trim(explode(',', DB_HOST)[0]));
+$port = ($node && !empty($node[1])) ? (string)$node[1] : trim(explode(',', (string)DB_PORT)[0]);
 
 $env = getenv();
 $env['PGPASSWORD'] = DB_PASS;
@@ -61,7 +63,6 @@ $runSql = static function (string $file) use ($psql, $host, $port, $env, $root):
     }
 };
 
-$pdo = db();
 $hasCoreTables = (bool)$pdo->query(
     "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'students'"
 )->fetchColumn();

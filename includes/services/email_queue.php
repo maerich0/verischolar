@@ -27,7 +27,10 @@ if (!function_exists('email_queue_db')) {
         }
         static $pdo = null;
         if ($pdo === null) {
-            $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', DB_HOST, DB_PORT, DB_NAME);
+            $dsn = function_exists('db_dsn')
+                ? db_dsn()
+                : sprintf('pgsql:host=%s;port=%s;dbname=%s', DB_HOST, DB_PORT, DB_NAME)
+                  . ((str_contains(DB_HOST, ',') || str_contains((string)DB_PORT, ',')) ? ';target_session_attrs=read-write;connect_timeout=4' : '');
             $pdo = new PDO($dsn, DB_USER, DB_PASS, [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

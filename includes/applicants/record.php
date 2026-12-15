@@ -58,7 +58,7 @@ function applicant_records(int $scholarshipId, string $status = ''): array
 {
     $sql    = 'SELECT a.*, st.student_no FROM applications a JOIN students st ON st.id = a.student_id WHERE a.scholarship_id = ?';
     $params = [$scholarshipId];
-    if (in_array($status, APPLICATION_STATUS, true)) {
+    if (in_array($status, APPLICATION_STATUSES, true)) {
         $sql .= ' AND a.status = ?';
         $params[] = $status;
     }

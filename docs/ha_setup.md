@@ -63,7 +63,7 @@ This guide sets up a **Primary** (`port 5432`) and **Standby** (`port 5433`) Pos
 
 ## 4. Application Failover Configuration
 
-Update `config/config.php` to list both servers so `includes/db.php` automatically adds `target_session_attrs=read-write` and connects to whichever node is currently writable:
+Update `config/config.php` to list both servers so `includes/core/db.php` automatically adds `target_session_attrs=read-write;connect_timeout=4` and connects quickly to whichever node is currently writable:
 
 ```php
 const DB_HOST = '127.0.0.1,127.0.0.1';
@@ -74,9 +74,9 @@ const DB_PORT = '5432,5433';
 
 ## 5. Primary Failure Simulation & Standby Promotion
 
-1. **Simulate Primary failure:**
+1. **Simulate Primary failure:** *(adjust `18` to your installed PostgreSQL major version)*
    ```powershell
-   pg_ctl -D "C:\Program Files\PostgreSQL\16\data" stop -m immediate
+   pg_ctl -D "C:\Program Files\PostgreSQL\18\data" stop -m immediate
    ```
 2. **Promote Standby to Primary:**
    ```powershell
@@ -86,4 +86,32 @@ const DB_PORT = '5432,5433';
    ```sql
    SELECT pg_is_in_recovery(); -- now returns false
    ```
-4. **Verify VeriScholar connectivity:** Refresh the web app—PDO automatically routes read/write traffic to `port 5433` with zero code changes.
+4. **Verify VeriScholar connectivity:** Refresh the web app (or open **Monitor → DB & Trigger Monitor**)—PDO automatically routes read/write traffic to `port 5433` with zero code changes.
+
+---
+
+## 6. Two-Laptop LAN / Wi-Fi Setup
+
+When running Primary on **Laptop A** (`<LAPTOP_A_IP>`) and Standby on **Laptop B** (`<LAPTOP_B_IP>`):
+
+1. **Allow PostgreSQL in Windows Firewall on both laptops** (Admin PowerShell):
+   ```powershell
+   New-NetFirewallRule -DisplayName "PostgreSQL 5432" -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow
+   ```
+2. **On Laptop A `pg_hba.conf`** (before running `pg_basebackup` so Laptop B inherits the rules):
+   ```text
+   host    replication     replicator      <LAPTOP_B_IP>/32        scram-sha-256
+   host    verischolar     all             <LAPTOP_A_IP>/32        scram-sha-256
+   host    verischolar     all             <LAPTOP_B_IP>/32        scram-sha-256
+   ```
+3. **On Laptop B**, clone from `<LAPTOP_A_IP>` (both laptops can use port `5432`):
+   ```powershell
+   pg_basebackup -h <LAPTOP_A_IP> -p 5432 -U replicator -D "C:\pg_standby" -Fp -Xs -P -R
+   ```
+   Set `listen_addresses = '*'`, `port = 5432`, and `hot_standby = on` in `C:\pg_standby\postgresql.conf`, then start it with `pg_ctl -D "C:\pg_standby" -l "C:\pg_standby\standby.log" start`.
+4. **On the Web Server laptop's `config/config.php`**:
+   ```php
+   const DB_HOST = '<LAPTOP_A_IP>,<LAPTOP_B_IP>';
+   const DB_PORT = '5432,5432';
+   ```
+   When Laptop A goes down and Laptop B is promoted (`pg_ctl -D "C:\pg_standby" promote`), VeriScholar automatically fails over to `<LAPTOP_B_IP>:5432`.

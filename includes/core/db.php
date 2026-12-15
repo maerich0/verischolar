@@ -32,6 +32,18 @@ function db_role_credentials(): array
 }
 
 /**
+ * Builds the PostgreSQL PDO DSN (enables fast read-write failover when multiple nodes are configured).
+ */
+function db_dsn(): string
+{
+    $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME;
+    if (str_contains(DB_HOST, ',') || str_contains((string)DB_PORT, ',')) {
+        $dsn .= ';target_session_attrs=read-write;connect_timeout=4';
+    }
+    return $dsn;
+}
+
+/**
  * Returns the shared PostgreSQL PDO connection, connecting directly as the session's least-privilege role.
  */
 function db(bool $reconnect = false): PDO
@@ -44,12 +56,8 @@ function db(bool $reconnect = false): PDO
     if ($reconnect || $pdo === null || $connectedUser !== $user) {
         $pdo = null;
         try {
-            $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME;
-            if (str_contains(DB_HOST, ',') || str_contains(DB_PORT, ',')) {
-                $dsn .= ';target_session_attrs=read-write';
-            }
             $pdo = new PDO(
-                $dsn,
+                db_dsn(),
                 $user,
                 $pass,
                 [
