@@ -56,6 +56,10 @@ $pending   = otp_find_pending();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    if (isset($_SESSION['staff_id'])) {
+        unset($_SESSION['staff_id'], $_SESSION['staff_name'], $_SESSION['staff_role']);
+        db_sync_role();
+    }
     $formName = (string)($_POST['form'] ?? '');
 
     /* ---------------- Sign up (step 1: collect info, send OTP) ---------------- */

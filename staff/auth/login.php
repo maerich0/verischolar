@@ -8,6 +8,10 @@ if (current_staff()) {
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    if (isset($_SESSION['student_id'])) {
+        unset($_SESSION['student_id']);
+        db_sync_role();
+    }
     $username = trim((string)($_POST['username'] ?? ''));
     $pwd      = (string)($_POST['password'] ?? '');
 
