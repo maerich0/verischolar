@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../includes/services/mailer.php';
 
 // Coming from "APPLY NOW" while logged out: remember the scholarship so the student can continue after logging in.
 if (isset($_GET['apply']) && (int)$_GET['apply'] > 0) {
-    $_SESSION['after_login'] = url('student/apply.php?id=' . (int)$_GET['apply']);
+    $_SESSION['after_login'] = url('student/applications/apply.php?id=' . (int)$_GET['apply']);
 }
 if (student_logged_in()) {
     redirect('student/applications/home.php');

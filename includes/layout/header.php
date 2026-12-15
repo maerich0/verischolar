@@ -51,7 +51,6 @@ $unread    = ($area === 'student' && student_logged_in()) ? unread_notification_
                             <span class="d-lg-none ms-2">Account / Profile</span>
                         </a>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="<?= url('student/account/logout.php') ?>">Log Out</a></li>
                 <?php endif; ?>
             <?php elseif (staff_logged_in()): ?>
                 <li class="nav-item"><a class="nav-link<?= $navActive('home') ?>" href="<?= url('staff/scholarships/home.php') ?>">Home</a></li>

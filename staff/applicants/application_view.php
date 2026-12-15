@@ -80,7 +80,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($docs as $d) {
             $did = (int)$d['id'];
             $ns  = is_string($statusIn[$did] ?? null) ? $statusIn[$did] : $d['status'];
-            if (!in_array($ns, DOC_STATUSES, true)) { $ns = $d['status']; }
+            $allowedStatuses = ['Verified', 'Needs Correction', 'Submitted'];
+
+            if (!in_array($ns, $allowedStatuses, true)) {
+                $ns = $d['status'];
+            }
             $nc = mb_substr(trim(is_string($commentIn[$did] ?? null) ? $commentIn[$did] : (string)$d['staff_comment']), 0, 500);
             // A requirement with no current uploaded file cannot be verified or marked for correction.
             if (empty($currentFileByDoc[$did])) { $ns = $d['status']; $nc = (string)$d['staff_comment']; }
@@ -217,12 +221,21 @@ require __DIR__ . '/../../includes/layout/header.php';
     line-height: 1.45;
 }
 
-/* Forwarded to provider: berde (hindi asul), kapareho ng "Forwarded" sa notifications */
-.badge-forwarded {
-    background: #256B3E;
-    color: #fff;
+/* Mga label: malambot na tint + border, hindi solid na madilim (akma sa palette ng site) */
+.badge-forwarded,
+.badge-resub,
+.badge-actor {
     font-weight: 600;
+    border: 1px solid transparent;
 }
+/* Forwarded to provider: mahinang berde */
+.badge-forwarded { background: #E4F0E8; color: #1E5A33; border-color: #C5DBCC; }
+/* Resubmitted: mahinang gold */
+.badge-resub     { background: #FBF0D2; color: #8A5A00; border-color: #EBD59A; }
+/* Actor sa history: neutral, may tint kada uri */
+.badge-actor           { background: #F5F2EA; color: #5B5547; border-color: #E0D9C9; text-transform: capitalize; }
+.badge-actor-student   { background: #FBF0D2; color: #8A5A00; border-color: #EBD59A; }
+.badge-actor-staff     { background: #FBE9E7; color: #7A1313; border-color: #EFC7C1; }
 
 /* Review buttons: malambot na kulay (hindi solid), akma sa palette ng site */
 .doc-review .btn-group .btn { background: #fff; font-weight: 500; }
@@ -336,7 +349,7 @@ a.crumb-btn:focus-visible { outline: 2px solid #E0A030; outline-offset: 2px; }
                             <?php if ($cur): ?>
                             <small class="text-muted">
                                 <i class="bi bi-paperclip"></i> <?= e($cur['original_name']) ?> · <?= e($ft['short']) ?> · <?= fmt_date($cur['uploaded_at'], 'M d, Y g:i A') ?>
-                                <?php if ((int)$cur['version_no'] > 1): ?><span class="badge bg-info text-dark">Resubmitted · v<?= (int)$cur['version_no'] ?></span><?php endif; ?>
+                                <?php if ((int)$cur['version_no'] > 1): ?><span class="badge badge-resub">Resubmitted · v<?= (int)$cur['version_no'] ?></span><?php endif; ?>
                             </small>
                             <?php else: ?><small class="text-danger">No file — status review is disabled until a file is uploaded.</small><?php endif; ?>
                         </div>
@@ -400,7 +413,7 @@ a.crumb-btn:focus-visible { outline: 2px solid #E0A030; outline-offset: 2px; }
             <ul class="timeline mb-0">
             <?php foreach ($log as $l): ?>
                 <li>
-                    <div class="small"><span class="badge bg-light text-dark border"><?= e($l['actor_type']) ?></span> <?= e($l['detail'] ?? $l['action']) ?></div>
+                    <div class="small"><span class="badge badge-actor badge-actor-<?= e(preg_replace('/[^a-z]/', '', strtolower((string)$l['actor_type']))) ?>"><?= e($l['actor_type']) ?></span> <?= e($l['detail'] ?? $l['action']) ?></div>
                     <small class="text-muted"><?= fmt_date($l['created_at'], 'M d, Y g:i A') ?></small>
                 </li>
             <?php endforeach; ?>

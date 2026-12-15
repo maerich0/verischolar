@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const APP_ASSET_VERSION = '20261214d';
+const APP_ASSET_VERSION = '20261215a';
 
 /** Applicants must be at least this old on the day they apply. */
 const MIN_APPLICANT_AGE = 18;
@@ -188,9 +188,7 @@ function requirements_by_scholarship(?int $onlyId = null): array
 function scholarship_payload(array $s, array $reqs): array
 {
     $accepting = scholarship_accepting($s);
-    $used = db()->prepare("SELECT COUNT(*) FROM applications WHERE scholarship_id=? AND status IN ('Requirements Verified', 'Forwarded to Providers')");
-    $used->execute([(int)$s['id']]);
-    $availableSlots = max(0, (int)$s['slots'] - (int)$used->fetchColumn());
+    $availableSlots = max(0, (int)$s['slots']);
     $coverPath = optional_text($s['cover_image'] ?? null);
     return [
         'id'            => (int)$s['id'],

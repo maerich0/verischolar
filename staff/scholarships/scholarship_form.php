@@ -58,9 +58,29 @@ function scholarship_signature(array $f, array $reqs): string
     ], JSON_UNESCAPED_UNICODE);
 }
 
-/* ---------- Save ---------- */
+/* ---------- Save or Delete ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+
+    if (($_POST['action'] ?? '') === 'delete_scholarship' && $isEdit) {
+        if (!is_staff_admin()) {
+            flash('danger', 'Only administrators can delete scholarships.');
+            redirect('staff/scholarships/scholarship_form.php?id=' . (int)$sch['id']);
+        }
+        $appCountQ = db()->prepare('SELECT COUNT(*) FROM applications WHERE scholarship_id = ?');
+        $appCountQ->execute([(int)$sch['id']]);
+        if ((int)$appCountQ->fetchColumn() > 0) {
+            flash('warning', 'This scholarship cannot be deleted because it already has student applications.');
+            redirect('staff/scholarships/scholarship_form.php?id=' . (int)$sch['id']);
+        }
+        db()->prepare('DELETE FROM scholarships WHERE id = ?')->execute([(int)$sch['id']]);
+        $oldCover = (string)($sch['cover_image'] ?? '');
+        if ($oldCover !== '' && str_starts_with($oldCover, COVER_DIR_REL)) {
+            @unlink(__DIR__ . '/../../' . $oldCover);
+        }
+        flash('success', 'Scholarship "' . $sch['title'] . '" was deleted.');
+        redirect('staff/scholarships/home.php');
+    }
 
     foreach (['title', 'provider', 'description', 'deadline', 'notes'] as $k) {
         $form[$k] = trim((string)($_POST[$k] ?? ''));
@@ -491,9 +511,16 @@ if ($form['provider'] !== '' && !in_array($form['provider'], $providers, true)) 
             <div class="form-text mt-2">Removing a requirement only hides it from new applications. Documents already submitted stay on file.</div>
         <?php endif; ?>
 
-        <div class="d-flex gap-2 mt-4">
+        <div class="d-flex flex-wrap gap-2 mt-4">
             <button class="btn btn-pup btn-lg px-5"><?= $isEdit ? 'SAVE CHANGES' : 'ADD SCHOLARSHIP' ?></button>
             <a class="btn btn-outline-secondary btn-lg" href="<?= url('staff/scholarships/home.php') ?>">Cancel</a>
+            <?php if ($isEdit && is_staff_admin()): ?>
+            <button type="submit" name="action" value="delete_scholarship" formnovalidate
+                    class="btn btn-outline-danger btn-lg ms-auto"
+                    data-confirm="Delete scholarship ‘<?= e($sch['title']) ?>’? This is allowed only when it has no student applications.">
+                <i class="bi bi-trash"></i> Delete Scholarship
+            </button>
+            <?php endif; ?>
         </div>
     </form>
 </div>

@@ -2,33 +2,50 @@
 require_once __DIR__ . '/../../config/config.php';
 require_staff();
 
-// All scholarships with their counts (grouped below, then paginated by card)
+// All scholarships with their category (provider) and counts
 $all = db()->query(
     "SELECT s.id, s.title, s.provider, s.slots, s.deadline,
+            COALESCE(NULLIF(TRIM(p.name), ''), NULLIF(TRIM(s.provider), ''), 'Other Scholarships') AS category_name,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id) AS total_apps,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND a.status IN ('Submitted','Under Review')) AS to_review,
             (SELECT COUNT(*) FROM applications a WHERE a.scholarship_id = s.id AND EXISTS (SELECT 1 FROM application_documents d WHERE d.application_id = a.id AND d.status = 'Needs Correction')) AS waiting
-     FROM scholarships s ORDER BY s.created_at DESC, s.id DESC"
+     FROM scholarships s
+     LEFT JOIN providers p ON p.id = s.provider_id
+     ORDER BY category_name ASC, s.created_at DESC, s.id DESC"
 )->fetchAll();
 
-// Under "Local Government Scholarship", "Local Government Scholarship - Sto. Tomas" is grouped by its program name
-$cards = [];
+// Always group by category first, then drill down into specific scholarships
+$categories = [];
 foreach ($all as $s) {
-    $parts = preg_split('/\s+[-–—]\s+/u', trim((string)$s['title']), 2);
-    if (mb_strtolower(trim((string)$s['provider'])) !== 'local government scholarship' || count($parts) !== 2) {
-        $cards[] = $s + ['heading' => $s['title']];
-        continue;
+    $cat = (string)$s['category_name'];
+    $key = mb_strtolower($cat);
+    if (!isset($categories[$key])) {
+        $categories[$key] = [
+            'heading'    => $cat,
+            'slots'      => 0,
+            'total_apps' => 0,
+            'to_review'  => 0,
+            'waiting'    => 0,
+            'items'      => [],
+        ];
     }
-    $key = 'p:' . mb_strtolower($parts[0]);
-    $cards[$key] ??= ['heading' => $parts[0], 'slots' => 0, 'total_apps' => 0, 'to_review' => 0, 'waiting' => 0, 'towns' => []];
-    foreach (['slots', 'total_apps', 'to_review', 'waiting'] as $f) { $cards[$key][$f] += (int)$s[$f]; }
-    $cards[$key]['towns'][] = array_merge($s, ['heading' => $parts[1]]);
+    foreach (['slots', 'total_apps', 'to_review', 'waiting'] as $f) {
+        $categories[$key][$f] += (int)$s[$f];
+    }
+    $itemTitle = (string)$s['title'];
+    if (mb_strtolower($cat) === 'local government scholarship') {
+        $parts = preg_split('/\s+[-–—]\s+/u', trim($itemTitle), 2);
+        if (count($parts) === 2) {
+            $itemTitle = $parts[1];
+        }
+    }
+    $categories[$key]['items'][] = array_merge($s, ['heading' => $itemTitle]);
 }
 
-// ?program=... shows the municipality cards of that program
-$program  = trim((string)($_GET['program'] ?? ''));
-$selected = $program !== '' ? ($cards['p:' . mb_strtolower($program)] ?? null) : null;
-$list     = $selected ? $selected['towns'] : array_values($cards);
+// ?category=... (or ?program=...) shows the scholarships inside that category
+$category = trim((string)($_GET['category'] ?? $_GET['program'] ?? ''));
+$selected = $category !== '' ? ($categories[mb_strtolower($category)] ?? null) : null;
+$list     = $selected ? $selected['items'] : array_values($categories);
 
 $page    = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 12;
@@ -52,7 +69,9 @@ require __DIR__ . '/../../includes/layout/header.php';
 .mon-row + .mon-row { border-top:1px solid #EFEADD; }
 .mon-row:hover, .mon-row:focus-visible { background:#FBF8F1; border-left-color:#E0A030; color:inherit; }
 .mon-title { display:block; font-family:"Inter","Segoe UI",Arial,sans-serif; font-weight:600; font-size:1.02rem; color:#6B1A1A; }
-.mon-meta { display:block; margin-top:.15rem; font-size:.8rem; color:#77715F; }
+.mon-meta { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.4rem; }
+.mon-stat { display:inline-flex; align-items:center; gap:.35rem; padding:.22rem .55rem; background:#F7F4EC; border:1px solid #E6E0D3; border-radius:6px; font-size:.78rem; color:#6D6656; line-height:1.25; }
+.mon-stat strong { font-weight:700; color:#3D1919; }
 .mon-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.4rem; }
 .badge.vs-review  { background:#FBE9E7; color:#7A1313; border:1px solid #EFC7C1; }
 .badge.vs-waiting { background:#FBF0D2; color:#8A5A00; border:1px solid #EBD59A; }
@@ -70,8 +89,10 @@ require __DIR__ . '/../../includes/layout/header.php';
 
 <h1 class="vs-title mb-2"><?= $selected ? e($selected['heading']) : 'Monitor' ?></h1>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <p class="text-muted mb-0">Select a <?= $selected ? 'municipality' : 'scholarship' ?> to see its applicants.</p>
+    <p class="text-muted mb-0">Select a <?= $selected ? 'scholarship' : 'category' ?> to see its <?= $selected ? 'applicants' : 'scholarships' ?>.</p>
+    <?php if (is_staff_admin()): ?>
     <a class="back-btn" href="<?= url('staff/monitoring/db_monitor.php') ?>"><i class="bi bi-database-check"></i> DB &amp; Trigger Monitor</a>
+    <?php endif; ?>
 </div>
 
 <?php if (!$rows): ?>
@@ -79,13 +100,16 @@ require __DIR__ . '/../../includes/layout/header.php';
 <?php else: ?>
 <div class="mon-list">
     <?php foreach ($rows as $s):
-        $isProgram = isset($s['towns']);
-        $href = $isProgram ? url('staff/monitoring/monitor.php?program=' . urlencode($s['heading'])) : url('staff/applicants/applicants.php?id=' . (int)$s['id']);
+        $isCategory = isset($s['items']);
+        $href = $isCategory ? url('staff/monitoring/monitor.php?category=' . urlencode($s['heading'])) : url('staff/applicants/applicants.php?id=' . (int)$s['id']);
     ?>
     <a class="mon-row" href="<?= e($href) ?>">
         <span>
             <span class="mon-title"><?= e($s['heading']) ?></span>
-            <span class="mon-meta">Total Available Slots: <?= (int)$s['slots'] ?> · Submitted Applications: <?= (int)$s['total_apps'] ?></span>
+            <span class="mon-meta">
+                <span class="mon-stat">Total Available Slots <strong><?= (int)$s['slots'] ?></strong></span>
+                <span class="mon-stat">Submitted Applications <strong><?= (int)$s['total_apps'] ?></strong></span>
+            </span>
         </span>
         <span class="mon-badges">
             <?php if ($s['to_review']): ?><span class="badge vs-review"><?= (int)$s['to_review'] ?> to review</span><?php endif; ?>
@@ -100,7 +124,7 @@ require __DIR__ . '/../../includes/layout/header.php';
     <ul class="pagination justify-content-center mb-0">
         <?php for ($p = 1; $p <= $pages; $p++): ?>
             <li class="page-item <?= $p === $page ? 'active' : '' ?>">
-                <a class="page-link" href="<?= url('staff/monitoring/monitor.php?page=' . $p . ($selected ? '&program=' . urlencode($program) : '')) ?>"><?= $p ?></a>
+                <a class="page-link" href="<?= url('staff/monitoring/monitor.php?page=' . $p . ($selected ? '&category=' . urlencode($category) : '')) ?>"><?= $p ?></a>
             </li>
         <?php endfor; ?>
     </ul>

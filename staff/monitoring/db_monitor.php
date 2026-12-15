@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/../../config/config.php';
-require_staff();
+$me = require_staff();
+if (!is_staff_admin($me)) {
+    flash('warning', 'Only OSAS administrators can access the DB & Trigger Monitor.');
+    redirect('staff/monitoring/monitor.php');
+}
 
 $pdo = db();
 

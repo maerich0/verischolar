@@ -5,7 +5,7 @@ $forced  = (int)$me['must_change_password'] === 1;
 $isAdmin = is_staff_admin($me);
 
 $tab = (string)($_GET['tab'] ?? 'me');
-if ($forced || !in_array($tab, ['me', 'staff', 'students'], true) || ($tab === 'staff' && !$isAdmin)) {
+if ($forced || !in_array($tab, ['me', 'staff', 'students'], true) || (($tab === 'staff' || $tab === 'students') && !$isAdmin)) {
     $tab = 'me';
 }
 $errors = [];
@@ -68,7 +68,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('success', 'Account updated.');
         }
         redirect('staff/account/account.php?tab=staff');
+    } elseif ($action === 'reset_staff') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            exit('Only OSAS administrators can manage staff accounts.');
+        }
+        $sid = (int)($_POST['id'] ?? 0);
+        if ($sid === (int)$me['id']) {
+            flash('danger', 'Use "Change Password" under My Account to update your own password.');
+        } else {
+            $stq = db()->prepare('SELECT id, full_name FROM staff WHERE id = ?');
+            $stq->execute([$sid]);
+            if ($row = $stq->fetch()) {
+                $temp = 'Vs' . random_int(10000000, 99999999);
+                db()->prepare('UPDATE staff SET password_hash = ?, must_change_password = 1 WHERE id = ?')
+                    ->execute([password_hash($temp, PASSWORD_DEFAULT), $row['id']]);
+                flash('success', 'Temporary password for ' . $row['full_name'] . ': ' . $temp . '  (shown once; they will be prompted to change it on login).');
+            }
+        }
+        redirect('staff/account/account.php?tab=staff');
     } elseif ($action === 'reset_student') {
+        if (!$isAdmin) {
+            flash('danger', 'Only administrators can reset student passwords.');
+            redirect('staff/account/account.php');
+        }
         $stu = db()->prepare('SELECT id, full_name FROM students WHERE id = ?');
         $stu->execute([(int)($_POST['id'] ?? 0)]);
         if ($row = $stu->fetch()) {
@@ -148,8 +171,10 @@ require __DIR__ . '/../../includes/layout/header.php';
 <ul class="nav nav-tabs mb-4 account-tabs">
     <li class="nav-item"><a class="nav-link <?= $tab === 'me' ? 'active' : '' ?>" href="<?= url('staff/account/account.php') ?>">My Account</a></li>
     <?php if (!$forced): ?>
-    <?php if ($isAdmin): ?><li class="nav-item"><a class="nav-link <?= $tab === 'staff' ? 'active' : '' ?>" href="<?= url('staff/account/account.php?tab=staff') ?>">OSAS Accounts</a></li><?php endif; ?>
+    <?php if ($isAdmin): ?>
+    <li class="nav-item"><a class="nav-link <?= $tab === 'staff' ? 'active' : '' ?>" href="<?= url('staff/account/account.php?tab=staff') ?>">OSAS Accounts</a></li>
     <li class="nav-item"><a class="nav-link <?= $tab === 'students' ? 'active' : '' ?>" href="<?= url('staff/account/account.php?tab=students') ?>">Student Accounts</a></li>
+    <?php endif; ?>
     <?php endif; ?>
 </ul>
 
@@ -187,8 +212,10 @@ require __DIR__ . '/../../includes/layout/header.php';
                         <td><?= e($s['full_name']) ?></td><td><?= e($s['username']) ?></td>
                         <td><span class="badge bg-light text-dark border"><?= e(ucfirst($s['role'] ?? 'staff')) ?></span></td>
                         <td><?= $s['is_active'] ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Deactivated</span>' ?></td>
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <?php if ((int)$s['id'] !== (int)$me['id']): ?>
+                            <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="reset_staff"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
+                                <button class="btn btn-sm btn-outline-pup" data-confirm="Generate a new temporary password for <?= e($s['full_name']) ?>?">Reset Password</button></form>
                             <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="toggle_staff"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
                                 <button class="btn btn-sm btn-outline-secondary"><?= $s['is_active'] ? 'Deactivate' : 'Activate' ?></button></form>
                             <?php else: ?><span class="small text-muted">You</span><?php endif; ?>

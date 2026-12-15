@@ -17,13 +17,13 @@ VeriScholar streamlines scholarship announcements, student document submissions,
 * **In-App & Email Notifications (`includes/layout/notif_bell.php`, `student/notifications/notifications_read.php`):** Unread notification bell with mark-all-read support plus queued email alerts.
 
 ### OSAS Staff & Admin Portal (`staff/`)
-* **Scholarship & Category Management (`staff/scholarships/home.php`, `scholarship_form.php`):** Create, edit, and manage scholarships, requirements, and provider categories, including interactive provider banner cropping.
-* **Applicant Monitoring & Document Review (`staff/monitoring/monitor.php`, `staff/applicants/applicants.php`, `application_view.php`):** Paginated scholarship monitoring (with municipality grouping for Local Government Scholarships), applicant search/filtering, inline PDF/image preview, per-document verification (`Verified` / `Needs Correction` with remarks), and status updates.
+* **Scholarship & Category Management (`staff/scholarships/home.php`, `scholarship_form.php`):** Staff can create and edit scholarships, requirements, and provider categories (with interactive banner cropping). Deleting scholarships or categories is restricted to **Admins** (allowed only when no applications exist).
+* **Applicant Monitoring & Document Review (`staff/monitoring/monitor.php`, `staff/applicants/applicants.php`, `application_view.php`):** Category-first monitoring that drills down into specific scholarships, applicant search/filtering, inline PDF/image preview, per-document verification (`Verified` / `Needs Correction` with remarks), and status updates.
 * **Send Update (`staff/applicants/update_match.php`, `applicant_suggest.php`):** Live applicant name-matching tool to send targeted scholarship updates/announcements to matched applicants.
 * **Provider Forwarding (`staff/scholarships/submit_provider.php`):** Record batches forwarded to scholarship providers (`provider_submissions`) and mark complete applications as `Forwarded to Providers`.
 * **Excel Export (`staff/exports/export.php`, `export_prepare.php`, `includes/services/xlsx_writer.php`):** Export complete, verified applicant records to `.xlsx` spreadsheets.
-* **Account & Student Management (`staff/account/account.php`):** Staff password management (with forced first-login password change), student account tools, and admin-only OSAS staff account management.
-* **Database Monitoring (`staff/monitoring/db_monitor.php`):** Inspect live PostgreSQL table counts, triggers, activity logs, and email queue status.
+* **Account & Student Management (`staff/account/account.php`):** Staff password management (with forced first-login password change), plus **Admin-only** OSAS account management (create, activate/deactivate, reset password) and Student account password resets.
+* **Database Monitoring (`staff/monitoring/db_monitor.php`):** **Admin-only** live view of PostgreSQL node status (`Primary (RW)` / `Standby (RO)`), active triggers, activity logs, and email queue status.
 
 ### Database & Security Architecture
 * **Connection-Level Least Privilege (`sql/roles.sql` + `includes/core/db.php`):** Connects directly as the lowest-privilege PostgreSQL role matching the active PHP session (`verischolar_guest`, `verischolar_student`, `verischolar_staff`, or `verischolar_admin`) — never using the `postgres` superuser for web traffic.
@@ -125,7 +125,7 @@ php scripts/create_admin.php
 | :--- | :--- | :--- | :--- |
 | Unauthenticated / Public | `verischolar_guest` | `guestme!` | Public scholarships/providers, login, student OTP signup |
 | Logged-in Student | `verischolar_student` | `studentme!` | Own applications, documents, notifications (no access to `staff`) |
-| Logged-in OSAS Staff | `verischolar_staff` | `staffme!` | Review documents/applications, manage scholarships (no direct `DELETE` on students/applications) |
+| Logged-in OSAS Staff | `verischolar_staff` | `staffme!` | Review documents/applications, create/edit scholarships (no `DELETE` on providers, scholarships, students, or applications) |
 | Logged-in OSAS Admin / CLI | `verischolar_admin` | `adminme!` | Full application-level privileges (still non-superuser) |
 
 > **Security note:** Change the default `<role>me!` passwords in both [sql/roles.sql](sql/roles.sql) and `config/config.php` before deploying to production.

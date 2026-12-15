@@ -60,8 +60,9 @@ GRANT EXECUTE ON FUNCTION fn_get_student_applications(INT) TO verischolar_studen
 GRANT EXECUTE ON FUNCTION fn_unread_notification_count(INT) TO verischolar_student;
 GRANT EXECUTE ON PROCEDURE sp_create_application(INT, INT, VARCHAR, VARCHAR, DATE, VARCHAR, VARCHAR, VARCHAR, JSONB, INT) TO verischolar_student;
 
--- 4. Staff role (review & scholarship management; no direct DELETE on applications/students)
-GRANT SELECT, INSERT, UPDATE, DELETE ON providers, scholarships, scholarship_requirements TO verischolar_staff;
+-- 4. Staff role (review & scholarship management; no DELETE on providers, scholarships, applications, or students)
+GRANT SELECT, INSERT, UPDATE ON providers, scholarships, scholarship_requirements TO verischolar_staff;
+GRANT DELETE ON scholarship_requirements TO verischolar_staff;
 GRANT SELECT, UPDATE ON students, staff, applications, application_documents TO verischolar_staff;
 GRANT SELECT ON document_files TO verischolar_staff;
 GRANT SELECT, INSERT, UPDATE ON provider_submissions, provider_submission_items TO verischolar_staff;

@@ -84,6 +84,7 @@ require __DIR__ . '/../../includes/layout/header.php';
             </form>
             <?php endif; ?>
             <p class="small text-muted mt-3 mb-0">Need to correct your registered information? Please contact the OSAS office.</p>
+            <a class="btn btn-sm btn-outline-secondary px-3 mt-3" href="<?= url('student/account/logout.php') ?>"><i class="bi bi-box-arrow-right"></i> Log Out</a>
         </div>
     </div>
     <div class="col-lg-5">

@@ -54,11 +54,6 @@ input::-ms-clear {
         position: static;
         margin-left: .45rem;
     }
-    .navbar-pup .navbar-nav .nav-item:last-child {
-        margin-top: .25rem;
-        padding-top: .25rem;
-        border-top: 1px solid rgba(255, 255, 255, .14);
-    }
     .bell-menu {
         width: min(380px, calc(100vw - 2rem));
         max-width: 100%;

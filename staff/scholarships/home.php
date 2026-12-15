@@ -60,6 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('staff/scholarships/home.php#' . $gid);
     } elseif ($action === 'delete_provider_category') {
+        if (!is_staff_admin()) {
+            flash('danger', 'Only administrators can delete scholarship categories.');
+            redirect('staff/scholarships/home.php');
+        }
         $providerId = (int)($_POST['provider_id'] ?? 0);
         $providerQ = db()->prepare('SELECT id, name, cover_image, banner_image FROM providers WHERE id=?');
         $providerQ->execute([$providerId]);
@@ -228,10 +232,12 @@ require __DIR__ . '/../../includes/layout/header.php';
             <div class="col-md-4"><label class="form-label">Category Image</label><input class="form-control form-control-sm" type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></div>
             <div class="col-md-3 d-flex gap-2 justify-content-end">
                 <button class="btn btn-sm btn-outline-pup" name="action" value="edit_provider_category"><i class="bi bi-save"></i> Save</button>
+                <?php if (is_staff_admin()): ?>
                 <button class="btn btn-sm btn-outline-danger" type="submit" name="action" value="delete_provider_category"
                         formnovalidate data-confirm="Delete provider ‘<?= e($cat['name']) ?>’ and its scholarships? This is allowed only when none of those scholarships has student applications.">
                     <i class="bi bi-trash"></i> Delete
                 </button>
+                <?php endif; ?>
             </div>
             <?php if (!empty($cat['cover_image'])): ?><div class="col-12"><small class="text-muted">Current image: <?= e(basename($cat['cover_image'])) ?></small></div><?php endif; ?>
         </form>
