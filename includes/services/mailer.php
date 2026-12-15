@@ -1,10 +1,6 @@
 <?php
 /**
- * Email functions for VeriScholar (Gmail SMTP via PHPMailer).
- * Requires: composer require phpmailer/phpmailer   (see composer.json)
- *
- * Notification emails are queued in public.email_queue by notify() and sent by
- * scripts/process_email_queue.php (started in the background by dispatch_email_queue_async()).
+ * Gmail SMTP mailer (PHPMailer) for OTPs and queued notification emails.
  */
 
 require_once __DIR__ . '/../../vendor/autoload.php';

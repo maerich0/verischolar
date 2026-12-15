@@ -197,7 +197,7 @@ $nav  = 'monitor';
 require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
-/* Walang underline sa mga button */
+/* Remove button underline */
 .panel .btn,
 .panel label.btn,
 .panel .btn:hover,
@@ -205,7 +205,7 @@ require __DIR__ . '/../../includes/layout/header.php';
     text-decoration: none;
 }
 
-/* Action bar sa ilalim ng Submitted Requirements: Verify all | Save | paalala sa tabi */
+/* Document review action bar */
 .review-actions {
     display: flex;
     flex-wrap: wrap;
@@ -221,23 +221,23 @@ require __DIR__ . '/../../includes/layout/header.php';
     line-height: 1.45;
 }
 
-/* Mga label: malambot na tint + border, hindi solid na madilim (akma sa palette ng site) */
+/* Soft-tinted status, resubmission, and actor badges */
 .badge-forwarded,
 .badge-resub,
 .badge-actor {
     font-weight: 600;
     border: 1px solid transparent;
 }
-/* Forwarded to provider: mahinang berde */
+/* Forwarded badge */
 .badge-forwarded { background: #E4F0E8; color: #1E5A33; border-color: #C5DBCC; }
-/* Resubmitted: mahinang gold */
+/* Resubmitted badge */
 .badge-resub     { background: #FBF0D2; color: #8A5A00; border-color: #EBD59A; }
-/* Actor sa history: neutral, may tint kada uri */
+/* Activity timeline actor badges */
 .badge-actor           { background: #F5F2EA; color: #5B5547; border-color: #E0D9C9; text-transform: capitalize; }
 .badge-actor-student   { background: #FBF0D2; color: #8A5A00; border-color: #EBD59A; }
 .badge-actor-staff     { background: #FBE9E7; color: #7A1313; border-color: #EFC7C1; }
 
-/* Review buttons: malambot na kulay (hindi solid), akma sa palette ng site */
+/* Review toggle buttons */
 .doc-review .btn-group .btn { background: #fff; font-weight: 500; }
 .doc-review .btn-outline-success   { color: #256B3E; border-color: #C5DBCC; }
 .doc-review .btn-outline-danger    { color: #7A1313; border-color: #E3C9C6; }
@@ -247,21 +247,21 @@ require __DIR__ . '/../../includes/layout/header.php';
 .doc-review .btn-outline-danger:hover    { background: #FAF0EF; color: #7A1313; border-color: #7A1313; }
 .doc-review .btn-outline-secondary:hover { background: #F5F2EA; color: #3D3A34; border-color: #8C8576; }
 
-/* Napili (checked): light tint + may border, hindi solid */
+/* Checked review button state */
 .doc-review .btn-check:checked + .btn-outline-success   { background: #E4F0E8; color: #1E5A33; border-color: #256B3E; font-weight: 700; }
 .doc-review .btn-check:checked + .btn-outline-danger    { background: #F7E6E4; color: #7A1313; border-color: #7A1313; font-weight: 700; }
 .doc-review .btn-check:checked + .btn-outline-secondary { background: #ECE8DD; color: #3D3A34; border-color: #8C8576; font-weight: 700; }
 .doc-review .btn-check:focus-visible + .btn { box-shadow: 0 0 0 .2rem rgba(224,160,48,.25); }
 
-/* Row na Needs Correction: mahinang tint, hindi matingkad na pink */
+/* Needs-correction row highlight */
 .doc-row.needs-fix { background: #FCF6F4; border-color: #E3C9C6; }
 
-/* Verify all: kapareho ng palette */
+/* Verify-all button */
 #verify-all { color: #256B3E; border-color: #256B3E; background: #fff; }
 #verify-all:hover:not(:disabled) { background: #E4F0E8; color: #1E5A33; border-color: #256B3E; }
 #verify-all:disabled { color: #8A9A8F; border-color: #C9D4CC; }
 
-/* Breadcrumb na naka-button: Monitor > Scholarship > Pangalan ng student */
+/* Breadcrumb button */
 .crumb-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1rem; }
 .crumb-btn {
     display: inline-block;

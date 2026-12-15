@@ -1,13 +1,5 @@
 <?php
-/*
- * includes/layout/about_help.php
- * Floating "About VeriScholar" info button + glass modal (loads about.php?embed=1).
- * Require this once per page, right before the footer include:
- *   require __DIR__ . '/includes/layout/about_help.php';              (from the project root)
- *   require __DIR__ . '/../../includes/layout/about_help.php';        (from student/applications/, etc.)
- * Needs config.php (for url()) and Bootstrap Icons, which the layout already loads.
- * Shown only when $area is 'public' or 'student' (same rule as the previous version), so staff pages never get it.
- */
+/* Floating "About VeriScholar" button + glass modal (public & student pages). */
 ?>
 <?php if (isset($area) && in_array($area, ['public', 'student'], true)): ?>
 <!-- Floating About button + glass modal (loads about.php?embed=1) -->

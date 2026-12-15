@@ -1,5 +1,5 @@
 <?php
-// Pansamantalang ayos: alisin ang naligaw na "\" na linya sa output (burahin ang tunay na sanhi sa header.php)
+// Strip stray leading backslash before headers render
 ob_start(function ($buf) {
     return preg_replace('/^[ \t]*\\\\[ \t]*\R/m', '', $buf, 1);
 });
@@ -354,7 +354,7 @@ $cardClass = ($tab === 'signup' && !$pending) ? 'auth-card auth-wide' : 'auth-ca
     .privacy-consent { padding:.8rem; }
     .privacy-scroll-box { height:150px; }
 }
-/* Mata sa password: walang box sa hover, click at focus */
+/* Password visibility toggle */
 .auth-card .mb-3 button,
 .auth-card .mb-3 button:hover,
 .auth-card .mb-3 button:focus,
@@ -370,7 +370,7 @@ $cardClass = ($tab === 'signup' && !$pending) ? 'auth-card auth-wide' : 'auth-ca
 .auth-card .mb-3 button:focus-visible,
 .auth-card .col-md-6 button:focus-visible { color:#C58A1C !important; }
 
-/* Itago ang built-in na mata/clear button ng browser (Edge/Chrome), para isa lang ang makita */
+/* Hide native browser password reveal/clear icons */
 .auth-card input[type="password"]::-ms-reveal,
 .auth-card input[type="password"]::-ms-clear {
     display: none !important;
@@ -382,7 +382,7 @@ $cardClass = ($tab === 'signup' && !$pending) ? 'auth-card auth-wide' : 'auth-ca
     pointer-events: none;
 }
 
-/* Compact na button (kapareho ng staff log in) */
+/* Submit button */
 .auth-card .btn-pup-sm {
     width: 220px;
     max-width: 100%;
@@ -390,7 +390,7 @@ $cardClass = ($tab === 'signup' && !$pending) ? 'auth-card auth-wide' : 'auth-ca
     font-size: .9rem;
 }
 
-/* Malinis na font (kapareho ng staff log in) */
+/* Auth typography */
 .auth-card, .auth-card input, .auth-card select, .auth-card button { font-family:"Inter","Segoe UI",Arial,sans-serif; }
 .auth-card .auth-title,
 .auth-card .privacy-consent h2,
@@ -401,7 +401,7 @@ $cardClass = ($tab === 'signup' && !$pending) ? 'auth-card auth-wide' : 'auth-ca
 .auth-card .privacy-scroll-box p { font-size:.8rem; line-height:1.65; color:#45413B; }
 .auth-card .privacy-check-row { font-size:.8rem; line-height:1.55; }
 
-/* Mas maliit at balanse na fill-up (kapareho ng staff log in) */
+/* Compact auth form sizing */
 .auth-card:not(.auth-wide) { max-width:420px; }
 .auth-card .logo { width:60px; height:60px; }
 .auth-card .auth-title { font-size:1.25rem !important; }

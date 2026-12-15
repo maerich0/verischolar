@@ -113,7 +113,7 @@ $nav  = 'applications';
 require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
-/* Kulay lang. Green = tapos, Gold = sinusuri, Red = may aayusin, Maroon = action, Beige = neutral */
+/* Status color palette: green = verified, gold = reviewing, red = needs fix, maroon = action, beige = neutral */
 
 /* Status badges */
 .vs-status[data-status="Submitted"] > * { background:#ECE7DA !important; color:#5B5547 !important; border:1px solid #D8D1BF !important; }
@@ -134,17 +134,17 @@ require __DIR__ . '/../../includes/layout/header.php';
 .tracker li.current.warn .dot { background:#9E1F1A !important; color:#fff !important; border-color:#9E1F1A !important; box-shadow:0 0 0 4px #FBE4E1 !important; }
 .tracker li.current.warn .lbl { color:#9E1F1A !important; }
 
-/* Paalala sa itaas */
+/* Top notice banner */
 .alert.alert-warning { background:#FDF0EE; color:#9E1F1A; border-color:#F1B8B2; }
 .alert.alert-light { background:#F3EFE6; color:#5B5547; border-color:#D8D1BF !important; }
 
-/* Mga kailangang ayusin */
+/* Needs-correction highlight */
 .doc-row.needs-fix { background:#FDF0EE !important; border-left:4px solid #C0392B !important; }
 .correction-note { background:#FBE4E1 !important; color:#9E1F1A !important; border-color:#F1B8B2 !important; }
 .panel.border-danger-subtle { border-color:#F1B8B2 !important; }
 .panel .text-danger { color:#9E1F1A !important; }
 
-/* Buttons at links */
+/* Buttons and links */
 .btn.vs-resubmit { background:#7A1313; border-color:#7A1313; color:#fff; }
 .btn.vs-resubmit:hover, .btn.vs-resubmit:focus-visible, .btn.vs-resubmit:active { background:#5E0E0E; border-color:#5E0E0E; color:#fff; }
 .back-btn { display:inline-flex; align-items:center; gap:.5rem; min-height:40px; padding:.45rem 1rem; background:#fff;

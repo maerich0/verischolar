@@ -206,15 +206,15 @@ $nav  = 'monitor';
 require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
-/* Kulay lang. Green = tapos, Gold = naghihintay, Red = may aayusin, Maroon = action, Beige = neutral */
+/* Status color palette */
 
-/* Badges sa Provider Submission */
+/* Provider submission badges */
 .badge.vs-waiting  { background:#FBF0D2; color:#8A5A00; border:1px solid #EBD59A; }
 .badge.vs-needs    { background:#FBE4E1; color:#9E1F1A; border:1px solid #F1B8B2; }
 .badge.vs-complied { background:#E3F1E7; color:#256B3E; border:1px solid #B9DCC5; }
 .badge.vs-closed   { background:#ECEAE6; color:#55504A; border:1px solid #CFCAC1; }
 
-/* Kulay ng bawat status sa dropdown */
+/* Dropdown status option colors */
 select#status option { color:#2B2B2B; font-weight:600; }
 select#status option[value="Submitted"] { color:#5B5547; }
 select#status option[value="Under Review"] { color:#8A5A00; }
@@ -224,7 +224,7 @@ select#status option[value="Already Complied"] { color:#256B3E; }
 select#status option[value="Needs Correction"] { color:#9E1F1A; }
 select#status option[value="Closed Application"] { color:#6F6A63; }
 
-/* Links at table */
+/* Links & table */
 .table a.fw-semibold, .breadcrumb-item a { color:#7A1313; }
 .table a.fw-semibold:hover, .breadcrumb-item a:hover { color:#5E0E0E; }
 .table thead th { color:#6B1A1A; }
@@ -237,7 +237,7 @@ select#status option[value="Closed Application"] { color:#6F6A63; }
 .alert.alert-info,
 .alert.alert-secondary { background:#ECE7DA; color:#5B5547; border-color:#D8D1BF; }
 
-/* Form, checkbox at pagination: walang blue */
+/* Form, checkboxes, and pagination */
 .form-control:focus, .form-select:focus, .form-check-input:focus { border-color:#E0A030; box-shadow:0 0 0 .2rem rgba(224,160,48,.25); }
 .form-check-input:checked { background-color:#7A1313; border-color:#7A1313; }
 .pagination .page-link { color:#7A1313; }
@@ -257,7 +257,7 @@ select#status option[value="Closed Application"] { color:#6F6A63; }
   border:1px solid #7A1313; border-radius:8px; color:#7A1313; font-weight:600; font-size:.82rem; text-decoration:none; }
 .back-btn:hover, .back-btn:focus-visible, .back-btn:active { background:#7A1313; color:#fff; }
 
-/* Mas maliit na buttons at fields */
+/* Compact buttons and inputs */
 #record-tools .btn, form.panel .btn, .table .btn { display:inline-flex; align-items:center; justify-content:center; gap:.35rem;
   min-height:34px; height:34px; padding:0 .8rem; font-size:.82rem; font-weight:600; white-space:nowrap; }
 .table .btn { height:30px; min-height:30px; font-size:.78rem; }

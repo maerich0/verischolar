@@ -1,5 +1,5 @@
 <?php
-// Pansamantalang ayos: alisin ang naligaw na "\" na linya sa output (burahin ang tunay na sanhi sa header.php)
+// Strip stray leading backslash before headers render
 ob_start(function ($buf) {
     return preg_replace('/^[ \t]*\\\\[ \t]*\R/m', '', $buf, 1);
 });
@@ -99,7 +99,7 @@ require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-/* Compact na button (kapareho ng staff log in at student log in) */
+/* Submit button */
 .auth-card .btn-pup-sm {
     width: 220px;
     max-width: 100%;
@@ -107,7 +107,7 @@ require __DIR__ . '/../../includes/layout/header.php';
     font-size: .9rem;
 }
 
-/* Parehong style ng staff log in */
+/* Auth typography */
 .auth-card { max-width:420px; margin:2rem auto 0; padding:1.5rem; }
 .auth-card a { color:#7A1313; }
 .auth-card .form-control:focus { border-color:#E0A030; box-shadow:0 0 0 .2rem rgba(224,160,48,.25); }
@@ -119,7 +119,7 @@ require __DIR__ . '/../../includes/layout/header.php';
 .auth-card .auth-switch { margin-top:1.25rem; text-align:center; font-size:.9rem; }
 @media (max-width:576px) { .auth-card { padding:1.1rem; margin-top:1rem; } }
 
-/* Itago ang built-in na mata ng Edge/Chrome, para isa lang ang makita */
+/* Hide native browser password reveal icon */
 .auth-card input[type="password"]::-ms-reveal,
 .auth-card input[type="password"]::-ms-clear { display:none !important; }
 .auth-card input::-webkit-credentials-auto-fill-button,

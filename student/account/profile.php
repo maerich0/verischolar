@@ -45,7 +45,7 @@ $nav  = 'profile';
 require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
-/* Mata sa password: walang box sa hover, click at focus */
+/* Password visibility toggle */
 .panel form .mb-3 button,
 .panel form .mb-3 button:hover,
 .panel form .mb-3 button:focus,

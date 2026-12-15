@@ -46,7 +46,7 @@ require __DIR__ . '/../../includes/layout/header.php';
     </div>
 <?php else: ?>
 <?php
-    // pangkat ng bawat application: fix = may aayusin, review = hinihintay, done = na-forward o verified
+    // Group applications by action needed: fix = needs correction, review = pending, done = verified/forwarded
     $rows = [];
     $count = ['all' => count($apps), 'fix' => 0, 'review' => 0, 'done' => 0];
     foreach ($apps as $a) {

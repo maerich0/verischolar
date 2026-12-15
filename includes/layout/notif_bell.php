@@ -25,7 +25,7 @@ $bellMeta = [
 ];
 ?>
 <style>
-/* Clear All: maroon, hindi asul */
+/* Clear All button */
 #clear-all-notifications .btn-clear-all,
 #clear-all-notifications .btn-clear-all:focus,
 #clear-all-notifications .btn-clear-all:active {

@@ -27,3 +27,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# And the most important part...
+.env

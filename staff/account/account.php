@@ -137,7 +137,7 @@ $nav  = 'account';
 require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
-/* Mata sa password: walang box sa hover, click at focus */
+/* Password visibility toggle */
 .panel form .mb-3 button,
 .panel form .mb-3 button:hover,
 .panel form .mb-3 button:focus,
@@ -148,7 +148,7 @@ require __DIR__ . '/../../includes/layout/header.php';
 .panel form .mb-3 button:focus-visible { color:#C58A1C !important; }  /* para sa gumagamit ng keyboard */
 .panel form .form-control:focus { border-color:#E0A030; box-shadow:0 0 0 .2rem rgba(224,160,48,.25); }
 
-/* Tabs: kapareho ng My Applications ng student (linya lang, walang box) */
+/* Underline-only account tabs */
 .account-tabs { gap:1.5rem; border-bottom:1px solid #E0D9C9 !important; }
 .account-tabs .nav-link,
 .account-tabs .nav-link:hover,

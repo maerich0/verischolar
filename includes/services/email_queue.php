@@ -2,14 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Email queue for VeriScholar (matches the existing public.email_queue table):
- *   id, to_email, to_name, subject, body_html, body_text, attempts, last_error, sent_at, created_at
- *
- * Pending  = sent_at IS NULL AND attempts < EMAIL_QUEUE_MAX_ATTEMPTS
- * Sent     = sent_at IS NOT NULL
- * Failed   = sent_at IS NULL AND attempts >= EMAIL_QUEUE_MAX_ATTEMPTS
- *
- * Requires config/config.php to be loaded first (DB_* and MAIL_* constants).
+ * PostgreSQL email queue helper (enqueue + batch send via PHPMailer).
  */
 
 require_once __DIR__ . '/mailer.php';

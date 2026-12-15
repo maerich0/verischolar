@@ -79,11 +79,11 @@
     .sch-top-glass { padding-top: 4.5rem; }
 }
 
-/* Add this at the bottom of assets/css/style.css */
+/* Group banner actions */
 .group-banner { position: relative; }
 .group-banner .gb-delete { position: absolute; top: 12px; right: 12px; }
 
-/* Bagong card markup (.sch-media): dito lang ang puting fade, hindi sa ibang .sch-cover */
+/* White fade overlay for .sch-media cards only */
 .sch-media { position: relative; overflow: hidden; }
 .sch-media-caption {
     position: absolute; left: 1.25rem; right: 1.25rem; bottom: .5rem; z-index: 2;

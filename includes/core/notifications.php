@@ -2,13 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Records an in-system notification and queues an email notification.
- * Emails are delivered asynchronously by scripts/process_email_queue.php.
- *
- * Normally the email only says "you have a new notification". Pass $emailSubject to send the
- * notification text itself in the email (used for scholarship updates and forwarded documents).
- * $linkUrl (needs sql/update_send_update.sql) adds a link, e.g. the Messenger group chat, to the
- * notification and the email; $linkLabel is the text of that link.
+ * Records an in-system notification and queues an email (sent asynchronously by scripts/process_email_queue.php).
  */
 function notify(int $studentId, ?int $appId, string $type, string $message, ?string $emailSubject = null,
                 ?string $linkUrl = null, ?string $linkLabel = null, ?string $emailMessage = null): void
@@ -78,7 +72,7 @@ function forwarded_message(string $title): string
 /**
  * Tells every student who applied for a scholarship that OSAS changed its details or requirements.
  * Only students with an application for THIS scholarship are notified.
- * @return int number of students notified
+ * return int number of students notified
  */
 function notify_scholarship_update(int $scholarshipId, string $title, array $requirementChanges = []): int
 {

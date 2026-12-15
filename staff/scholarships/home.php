@@ -173,19 +173,19 @@ require __DIR__ . '/../../includes/layout/header.php';
 ?>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap');
-/* Title: kapareho ng student side */
+/* Page title */
 .vs-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;
   margin-bottom:1.5rem; padding:.5rem 0 1.25rem; border-bottom:1px solid #ddd8cf; }
 .vs-heading h1 { margin:0 0 .35rem; padding:0; border:0; font-family:"Playfair Display", Georgia, serif;
   font-size:clamp(1.75rem, 3vw, 2.25rem); font-weight:700; line-height:1.15; color:#5c1414; }
 .vs-heading p { margin:0; font-size:1rem; line-height:1.6; color:#5f5a55; }
 
-/* Add Scholarship: kapareho ng "Back to My Applications" */
+/* Add Scholarship button */
 .vs-add-btn { display:inline-flex; align-items:center; gap:.5rem; min-height:40px; padding:.45rem 1rem; background:#fff;
   border:1px solid #7A1313; border-radius:8px; color:#7A1313; font-weight:600; font-size:.92rem; text-decoration:none; }
 .vs-add-btn:hover, .vs-add-btn:focus-visible, .vs-add-btn:active { background:#7A1313; color:#fff; }
 
-/* Edit icon sa tabi ng Scholarship Categories */
+/* Category edit icon button */
 .cat-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.6rem; }
 .cat-head > :first-child { margin:0 !important; padding-top:0 !important; padding-bottom:0 !important; line-height:22px !important; }
 .cat-head .cat-edit-btn { flex:0 0 22px; width:22px; height:22px; min-height:0; margin:0; padding:0; display:inline-flex; align-items:center;
@@ -202,11 +202,11 @@ require __DIR__ . '/../../includes/layout/header.php';
 </div>
 
 <style>
-/* Stat cards: puti lahat; ang guhit sa itaas ang nagsasabi kung alin ang kailangang pansinin */
+/* Stat summary cards */
 .stat-card, .stat-card.gold { background:#fff; border-color:#E6E0D3; border-top:3px solid #7A1313; }
 .stat-card.gold { border-top-color:#E0A030; }
 .stat-card .num { color:#6B1A1A; }
-/* Numero: pantay ang taas, kapareho ng font ng ibang text */
+/* Stat card numbers */
 .stat-card .num { font-family:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
   font-variant-numeric:lining-nums tabular-nums; font-weight:600; color:#6B1A1A; }
 </style>
@@ -253,7 +253,7 @@ require __DIR__ . '/../../includes/layout/header.php';
 .category-editor-dialog .cat-row input.form-control { height:34px; min-height:34px; font-size:.82rem; }
 .category-editor-dialog .btn { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; height:34px; min-height:34px; padding:0 .75rem; font-size:.8rem; white-space:nowrap; }
 .category-editor-dialog small { font-size:.75rem; }
-/* Kulay ng edit window */
+/* Category editor modal theme */
 .category-editor-dialog { background:#FAF6EF !important; }
 .category-editor-dialog > div:first-child { margin:-1.25rem -1.5rem 1.1rem !important; padding:.9rem 1.5rem;
   background:#7A1F1F; border-bottom:3px solid #C9A24B; }
@@ -274,7 +274,7 @@ function openCategoryEditor(){const el=document.getElementById('categoryEditor')
 function closeCategoryEditor(){const el=document.getElementById('categoryEditor');if(el){el.hidden=true;document.body.style.overflow='';}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCategoryEditor();});
 
-// Ilipat ang "Edit Scholarship Categories" sa itaas bilang icon
+// Move "Edit Scholarship Categories" into the heading row as an icon button
 (function(){
     function find(selector, text){
         return Array.from(document.querySelectorAll(selector)).filter(function(el){
