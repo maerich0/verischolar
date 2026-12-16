@@ -333,6 +333,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Applicants of THIS scholarship are told only when something they care about really changed
             if ($applicantsToNotify) {
                 $notified = 0;
+                $pdo->beginTransaction();
                 foreach ($applicantsToNotify as $target) {
                     $list = implode(', ', $target['names']);
                     $providerName = trim((string)$form['provider']);
@@ -359,6 +360,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         error_log('VeriScholar new requirement notification failed: ' . $notifyError->getMessage());
                     }
                 }
+                if ($pdo->inTransaction()) { $pdo->commit(); }
                 if ($notified > 0) {
                     $msg .= " $notified applicant(s) were notified about the new requirement(s).";
                 }

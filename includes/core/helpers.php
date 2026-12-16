@@ -188,7 +188,9 @@ function requirements_by_scholarship(?int $onlyId = null): array
 function scholarship_payload(array $s, array $reqs): array
 {
     $accepting = scholarship_accepting($s);
-    $availableSlots = max(0, (int)$s['slots']);
+    $used = db()->prepare("SELECT COUNT(*) FROM applications WHERE scholarship_id=? AND status IN ('Requirements Verified', 'Forwarded to Providers')");
+    $used->execute([(int)$s['id']]);
+    $availableSlots = max(0, (int)$s['slots'] - (int)$used->fetchColumn());
     $coverPath = optional_text($s['cover_image'] ?? null);
     return [
         'id'            => (int)$s['id'],

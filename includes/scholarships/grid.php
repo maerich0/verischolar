@@ -78,7 +78,9 @@ $renderCard = static function (array $s, string $heading, string $fallbackImg) u
     $first3    = array_slice($reqs, 0, 2);
     $more      = max(0, count($reqs) - 2);
     $accepting = scholarship_accepting($s);
-    $availableSlots = max(0, (int)$s['slots']);
+    $usedQ = db()->prepare("SELECT COUNT(*) FROM applications WHERE scholarship_id=? AND status IN ('Requirements Verified', 'Forwarded to Providers')");
+    $usedQ->execute([(int)$s['id']]);
+    $availableSlots = max(0, (int)$s['slots'] - (int)$usedQ->fetchColumn());
     $desc      = optional_text($s['description']);
 ?>
             <div class="col-md-6 col-xl-4">

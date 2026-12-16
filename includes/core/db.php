@@ -70,7 +70,7 @@ function db(bool $reconnect = false): PDO
         } catch (PDOException $e) {
             error_log('VeriScholar DB connection failed: ' . $e->getMessage());
             http_response_code(500);
-            exit('Database connection failed. Please try again later.');
+            exit('Database connection failed. Please try again later.' . $e -> getMessage());
         }
     }
     return $pdo;

@@ -199,6 +199,12 @@ function send_raw_email(string $toEmail, string $toName, string $subject, string
  */
 function dispatch_email_queue_async(): void
 {
+    static $dispatched = false;
+    if ($dispatched) {
+        return;
+    }
+    $dispatched = true;
+
     try {
         if (!function_exists('popen')) {
             return;

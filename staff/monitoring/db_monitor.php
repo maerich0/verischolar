@@ -94,8 +94,8 @@ require __DIR__ . '/../../includes/layout/header.php';
     </div>
     <div class="col-6 col-lg-3">
         <div class="stat-card">
-            <div class="num"><?= $qPending ?> / <?= $qSent ?></div>
-            <div class="text-muted small">Email Queue (Pending / Sent)</div>
+            <div class="num"><?= $qPending ?> | <?= $qSent ?></div>
+            <div class="text-muted small">Email Queue (Pending | Sent)</div>
         </div>
     </div>
 </div>

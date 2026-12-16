@@ -76,18 +76,31 @@ function forwarded_message(string $title): string
  */
 function notify_scholarship_update(int $scholarshipId, string $title, array $requirementChanges = []): int
 {
-    $q = db()->prepare('SELECT id, student_id FROM applications WHERE scholarship_id = ? ORDER BY id');
+    $pdo = db();
+    $q = $pdo->prepare('SELECT id, student_id FROM applications WHERE scholarship_id = ? ORDER BY id');
     $q->execute([$scholarshipId]);
+    $rows = $q->fetchAll();
+    if (!$rows) {
+        return 0;
+    }
     $n = 0;
     $details = $requirementChanges ? "\n\nRequirement changes:\n- " . implode("\n- ", $requirementChanges) : '';
-    foreach ($q->fetchAll() as $a) {
-        try {
-            $message = "The requirements or details for the scholarship ‘{$title}’ have been updated. Please review your application in My Applications." . $details;
-            notify((int)$a['student_id'], (int)$a['id'], 'update', $message, 'Scholarship update: ' . $title, null, null, $message);
-            $n++;
-        } catch (Throwable $ex) {
-            error_log('VeriScholar scholarship update notification failed: ' . $ex->getMessage());
+    $startedTx = !$pdo->inTransaction();
+    if ($startedTx) { $pdo->beginTransaction(); }
+    try {
+        foreach ($rows as $a) {
+            try {
+                $message = "The requirements or details for the scholarship ‘{$title}’ have been updated. Please review your application in My Applications." . $details;
+                notify((int)$a['student_id'], (int)$a['id'], 'update', $message, 'Scholarship update: ' . $title, null, null, $message);
+                $n++;
+            } catch (Throwable $ex) {
+                error_log('VeriScholar scholarship update notification failed: ' . $ex->getMessage());
+            }
         }
+        if ($startedTx && $pdo->inTransaction()) { $pdo->commit(); }
+    } catch (Throwable $ex) {
+        if ($startedTx && $pdo->inTransaction()) { $pdo->rollBack(); }
+        throw $ex;
     }
     return $n;
 }
